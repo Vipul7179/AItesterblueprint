@@ -4,27 +4,23 @@ import type {
   ActivityType,
   BackupPayload,
   JobApplication,
+  KanbanColumnConfig,
   ResumeEntry,
   UserSettings,
 } from "@/types";
+import { DEFAULT_JOB_STATUSES } from "@/types";
 import { getTodayLocalISO } from "@/lib/utils/date";
 
 export const DEFAULT_USER_SETTINGS: UserSettings = {
   id: "default",
-  displayName: "Career Explorer",
+  displayName: "",
   email: "",
-  careerTitle: "Software Engineer",
+  careerTitle: "",
   experienceLevel: "Mid-Level",
-  skillsProfile: [
-    "TypeScript",
-    "React",
-    "Next.js",
-    "Node.js",
-    "SQL",
-  ],
-  experienceYears: 3,
-  preferredLocations: ["Remote"],
-  preferredWorkMode: "Remote",
+  skillsProfile: [],
+  experienceYears: 0,
+  preferredLocations: [],
+  preferredWorkMode: "Any",
   preferredSalaryRange: "",
   theme: "light",
   onboardingCompleted: false,
@@ -44,6 +40,7 @@ async function requireClientUserId(): Promise<{
   supabase: ReturnType<typeof createClient>;
   userId: string;
   email: string;
+  fullName: string;
 }> {
   const supabase = createClient();
   const {
@@ -53,7 +50,21 @@ async function requireClientUserId(): Promise<{
   if (error || !user) {
     throw new Error("Your session has expired. Please sign in again.");
   }
-  return { supabase, userId: user.id, email: user.email || "" };
+  return {
+    supabase,
+    userId: user.id,
+    email: user.email || "",
+    fullName: (user.user_metadata?.full_name as string | undefined) || "",
+  };
+}
+
+function buildDefaultColumns(): KanbanColumnConfig[] {
+  return DEFAULT_JOB_STATUSES.map((title, idx) => ({
+    id: `default-${title.toLowerCase()}`,
+    title,
+    position: idx,
+    isDefault: true,
+  }));
 }
 
 export const supabaseStorage = {
@@ -62,8 +73,9 @@ export const supabaseStorage = {
     resumes: ResumeEntry[];
     activities: ActivityLog[];
     settings: UserSettings;
+    columns: KanbanColumnConfig[];
   }> {
-    const { supabase, userId, email } = await requireClientUserId();
+    const { supabase, userId, email, fullName } = await requireClientUserId();
 
     const [
       { data: profileRow, error: profErr },
@@ -72,6 +84,7 @@ export const supabaseStorage = {
       { data: interviewsRows },
       { data: followUpsRows },
       { data: actRows },
+      { data: colRows },
     ] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
       supabase
@@ -92,6 +105,11 @@ export const supabaseStorage = {
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
         .limit(60),
+      supabase
+        .from("kanban_columns")
+        .select("*")
+        .eq("user_id", userId)
+        .order("position", { ascending: true }),
     ]);
 
     if (profErr) throw new Error(profErr.message);
@@ -185,9 +203,9 @@ export const supabaseStorage = {
     const settings: UserSettings = profileRow
       ? {
           id: "default",
-          displayName: profileRow.full_name || "Career Explorer",
+          displayName: profileRow.full_name || fullName || "",
           email: profileRow.email || email,
-          careerTitle: profileRow.career_title || "Software Engineer",
+          careerTitle: profileRow.career_title || "",
           experienceLevel: profileRow.experience_level || "Mid-Level",
           skillsProfile: Array.isArray(profileRow.skills_profile)
             ? profileRow.skills_profile
@@ -202,9 +220,21 @@ export const supabaseStorage = {
           onboardingCompleted: Boolean(profileRow.onboarding_completed),
           welcomeSeen: true,
         }
-      : { ...DEFAULT_USER_SETTINGS, email };
+      : { ...DEFAULT_USER_SETTINGS, displayName: fullName, email };
 
-    return { jobs, resumes, activities, settings };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const columns: KanbanColumnConfig[] =
+      Array.isArray(colRows) && colRows.length > 0
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        ? colRows.map((c: Record<string, any>) => ({
+            id: c.id,
+            title: c.title,
+            position: Number(c.position) || 0,
+            isDefault: Boolean(c.is_default),
+          }))
+        : buildDefaultColumns();
+
+    return { jobs, resumes, activities, settings, columns };
   },
 
   async createJob(
@@ -663,5 +693,196 @@ export const supabaseStorage = {
   async signOut(): Promise<void> {
     const supabase = createClient();
     await supabase.auth.signOut();
+  },
+
+  async ensureColumnsSeeded(
+    currentCols: KanbanColumnConfig[]
+  ): Promise<KanbanColumnConfig[]> {
+    const { supabase, userId } = await requireClientUserId();
+    const { data: existing } = await supabase
+      .from("kanban_columns")
+      .select("*")
+      .eq("user_id", userId)
+      .order("position", { ascending: true });
+
+    if (existing && existing.length > 0) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return existing.map((c: Record<string, any>) => ({
+        id: c.id,
+        title: c.title,
+        position: Number(c.position) || 0,
+        isDefault: Boolean(c.is_default),
+      }));
+    }
+
+    const toInsert = currentCols.map((c, idx) => ({
+      user_id: userId,
+      title: c.title,
+      position: idx,
+      is_default: c.isDefault,
+    }));
+
+    const { data: inserted, error } = await supabase
+      .from("kanban_columns")
+      .insert(toInsert)
+      .select("*")
+      .order("position", { ascending: true });
+
+    if (error || !inserted) {
+      throw new Error(error?.message || "Failed to initialize board columns.");
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return inserted.map((c: Record<string, any>) => ({
+      id: c.id,
+      title: c.title,
+      position: Number(c.position) || 0,
+      isDefault: Boolean(c.is_default),
+    }));
+  },
+
+  async createColumn(
+    title: string,
+    currentCols: KanbanColumnConfig[]
+  ): Promise<KanbanColumnConfig[]> {
+    const { supabase, userId } = await requireClientUserId();
+    const seeded = await this.ensureColumnsSeeded(currentCols);
+    const nextPos = seeded.length;
+
+    const { error } = await supabase.from("kanban_columns").insert({
+      user_id: userId,
+      title: title.trim(),
+      position: nextPos,
+      is_default: false,
+    });
+    if (error) throw new Error(error.message);
+
+    const { data: updated } = await supabase
+      .from("kanban_columns")
+      .select("*")
+      .eq("user_id", userId)
+      .order("position", { ascending: true });
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return (updated || []).map((c: Record<string, any>) => ({
+      id: c.id,
+      title: c.title,
+      position: Number(c.position) || 0,
+      isDefault: Boolean(c.is_default),
+    }));
+  },
+
+  async renameColumn(
+    colId: string,
+    oldTitle: string,
+    newTitle: string
+  ): Promise<void> {
+    const { supabase, userId } = await requireClientUserId();
+    const { error: colErr } = await supabase
+      .from("kanban_columns")
+      .update({ title: newTitle.trim() })
+      .eq("id", colId)
+      .eq("user_id", userId);
+    if (colErr) throw new Error(colErr.message);
+
+    const { error: jobErr } = await supabase
+      .from("jobs")
+      .update({ status: newTitle.trim() })
+      .eq("user_id", userId)
+      .eq("status", oldTitle);
+    if (jobErr) throw new Error(jobErr.message);
+  },
+
+  async reorderColumns(columns: KanbanColumnConfig[]): Promise<void> {
+    const { supabase, userId } = await requireClientUserId();
+    const seeded = await this.ensureColumnsSeeded(columns);
+    const idByTitle = new Map(seeded.map((c) => [c.title, c.id]));
+
+    await Promise.all(
+      columns.map((col, idx) => {
+        const realId = idByTitle.get(col.title) || col.id;
+        return supabase
+          .from("kanban_columns")
+          .update({ position: idx })
+          .eq("id", realId)
+          .eq("user_id", userId);
+      })
+    );
+  },
+
+  async deleteColumn(
+    colId: string,
+    oldTitle: string,
+    moveToTitle: string
+  ): Promise<void> {
+    const { supabase, userId } = await requireClientUserId();
+    const { error: moveErr } = await supabase
+      .from("jobs")
+      .update({ status: moveToTitle })
+      .eq("user_id", userId)
+      .eq("status", oldTitle);
+    if (moveErr) throw new Error(moveErr.message);
+
+    const { error: delErr } = await supabase
+      .from("kanban_columns")
+      .delete()
+      .eq("id", colId)
+      .eq("user_id", userId);
+    if (delErr) throw new Error(delErr.message);
+  },
+
+  async migrateGuestData(
+    guestJobs: JobApplication[],
+    guestColumns: KanbanColumnConfig[]
+  ): Promise<{ jobsImported: number; columnsImported: number }> {
+    const { supabase, userId } = await requireClientUserId();
+    const [{ data: existingJobs }, { data: existingCols }] = await Promise.all([
+      supabase
+        .from("jobs")
+        .select("company_name, job_title, date_added")
+        .eq("user_id", userId),
+      supabase.from("kanban_columns").select("title").eq("user_id", userId),
+    ]);
+
+    const existingColTitles = new Set(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (existingCols || []).map((c: Record<string, any>) =>
+        String(c.title).toLowerCase()
+      )
+    );
+
+    const customGuestCols = guestColumns.filter(
+      (c) => !c.isDefault && !existingColTitles.has(c.title.toLowerCase())
+    );
+    let columnsImported = 0;
+    if (customGuestCols.length > 0) {
+      let currentCols = await this.ensureColumnsSeeded(buildDefaultColumns());
+      for (const col of customGuestCols) {
+        currentCols = await this.createColumn(col.title, currentCols);
+        columnsImported++;
+      }
+    }
+
+    const existingJobKeys = new Set(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (existingJobs || []).map((j: Record<string, any>) =>
+        `${String(j.company_name).toLowerCase()}::${String(j.job_title).toLowerCase()}::${String(j.date_added)}`
+      )
+    );
+
+    let jobsImported = 0;
+    for (const j of guestJobs) {
+      const key = `${j.companyName.toLowerCase()}::${j.jobTitle.toLowerCase()}::${j.dateAdded}`;
+      if (existingJobKeys.has(key)) continue;
+      await this.createJob({
+        ...j,
+        resumeId: undefined, // Do not reference local guest resume IDs
+        isDemo: false,
+      });
+      existingJobKeys.add(key);
+      jobsImported++;
+    }
+
+    return { jobsImported, columnsImported };
   },
 };

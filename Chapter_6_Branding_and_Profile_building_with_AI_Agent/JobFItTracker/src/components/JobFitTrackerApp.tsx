@@ -16,6 +16,7 @@ import { FitAnalyzerView } from "@/components/jobs/FitAnalyzerView";
 import { SettingsView } from "@/components/settings/SettingsView";
 import { JobFormModal } from "@/components/jobs/JobFormModal";
 import { JobDetailModal } from "@/components/jobs/JobDetailModal";
+import { GuestMigrationModal } from "@/components/auth/GuestMigrationModal";
 import type { JobApplication, NavSection } from "@/types";
 
 const AntAssistant = dynamic(
@@ -101,12 +102,19 @@ function TrackerWorkspace({
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center notebook-bg">
-        <div className="rounded-2xl p-6 text-center paper-sheet">
-          <div className="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-[var(--accent-sage)] border-t-transparent" />
-          <p className="mt-3 text-xs font-medium text-[var(--ink-secondary)]">
-            Loading your career workspace...
-          </p>
+      <div className="min-h-screen notebook-bg p-4 sm:p-6">
+        <div className="mx-auto max-w-6xl space-y-6 animate-pulse">
+          <div className="h-14 rounded-xl paper-sheet" />
+          <div className="h-24 rounded-2xl paper-sheet" />
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="h-24 rounded-2xl paper-sheet" />
+            ))}
+          </div>
+          <div className="grid gap-5 lg:grid-cols-2">
+            <div className="h-64 rounded-2xl paper-sheet" />
+            <div className="h-64 rounded-2xl paper-sheet" />
+          </div>
         </div>
       </div>
     );
@@ -216,6 +224,8 @@ function TrackerWorkspace({
         onFinishTutorial={handleFinishTour}
         onNavigate={handleNavigate}
       />
+
+      <GuestMigrationModal />
     </>
   );
 }

@@ -33,7 +33,7 @@ export function JobFormModal({
   onClose,
   editingJob,
 }: JobFormModalProps) {
-  const { addJob, updateJob, resumes } = useJobTracker();
+  const { addJob, updateJob, resumes, columns } = useJobTracker();
 
   // Primary compact fields
   const [companyName, setCompanyName] = useState("");
@@ -236,9 +236,9 @@ export function JobFormModal({
               onChange={(e) => handleStatusChange(e.target.value as JobStatus)}
               className={inputClass}
             >
-              {STATUS_OPTIONS.map((s) => (
-                <option key={s} value={s}>
-                  {s}
+              {columns.map((c) => (
+                <option key={c.id} value={c.title}>
+                  {c.title}
                 </option>
               ))}
             </select>

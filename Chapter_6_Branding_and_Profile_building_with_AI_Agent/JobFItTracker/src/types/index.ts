@@ -1,10 +1,21 @@
-export type JobStatus =
-  | "Wishlist"
-  | "Applied"
-  | "Follow-up"
-  | "Interview"
-  | "Offer"
-  | "Rejected";
+export const DEFAULT_JOB_STATUSES = [
+  "Wishlist",
+  "Applied",
+  "Follow-up",
+  "Interview",
+  "Offer",
+  "Rejected",
+] as const;
+
+export type DefaultJobStatus = (typeof DEFAULT_JOB_STATUSES)[number];
+export type JobStatus = string;
+
+export interface KanbanColumnConfig {
+  id: string;
+  title: string;
+  position: number;
+  isDefault: boolean;
+}
 
 export type WorkMode = "Remote" | "Hybrid" | "On-site";
 

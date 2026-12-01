@@ -15,44 +15,52 @@ interface TutorialStep {
 
 const TUTORIAL_STEPS: TutorialStep[] = [
   {
-    title: "Dashboard",
+    title: "Your Career Profile",
     message:
-      "Hey! Welcome to your career journal. Here's where you can track your job search progress.",
+      "Hey! Welcome to your career journal. Your profile skills and target role power your workspace.",
     expression: "greeting",
     navigateTo: "dashboard",
   },
   {
-    title: "Add Job",
+    title: "Add Your First Job",
     message:
-      "Let's add your first opportunity. Enter the company name and job title to get started.",
+      "Click Add Job anytime to log a new opportunity—just a company name and job title gets you started.",
     expression: "pointing",
   },
   {
-    title: "Job Board",
+    title: "Kanban Columns",
     message:
-      "Drag your applications between stages as you progress through your job search.",
+      "Your Job Board organizes roles across six stages: Wishlist, Applied, Follow-up, Interview, Offer, and Rejected.",
     expression: "explaining",
     navigateTo: "board",
   },
   {
-    title: "Follow-ups",
+    title: "Move Applications",
     message:
-      "Don't forget to follow up with recruiters. I'll help you keep track.",
+      "Drag cards smoothly between columns as you progress—every move saves immediately to your account.",
+    expression: "walking",
+    navigateTo: "board",
+  },
+  {
+    title: "Schedule Interviews",
+    message:
+      "Add interview dates and meeting links inside any job card, then view them on your Calendar.",
     expression: "thinking",
     navigateTo: "followups",
   },
   {
-    title: "Analytics",
-    message: "Here's an overview of your job search progress.",
+    title: "Create Follow-ups",
+    message:
+      "Set recruiter follow-up dates so overdue and upcoming check-ins stay organized in one place.",
     expression: "encouragement",
-    navigateTo: "analytics",
+    navigateTo: "followups",
   },
   {
-    title: "Settings",
+    title: "Understand Analytics",
     message:
-      "Customize your notebook theme, sound effects, and export backups anytime.",
+      "Track your conversion rates and weekly momentum in Analytics. Ready to organize your search!",
     expression: "success",
-    navigateTo: "settings",
+    navigateTo: "analytics",
   },
 ];
 
@@ -111,7 +119,7 @@ const CONTEXTUAL_TIPS: Record<
   settings: {
     title: "Settings Tip",
     message:
-      "You can restart the guided tutorial, toggle sound effects, or export JSON backups here.",
+      "Restart the guided tutorial, toggle sound effects, or export JSON backups here.",
     expression: "idle",
   },
 };
@@ -133,7 +141,6 @@ export function AntAssistant({
   const [minimized, setMinimized] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
 
-  // Sync panel state when tutorial starts
   useEffect(() => {
     if (tutorialOpen) {
       setStepIndex(0);
@@ -142,7 +149,6 @@ export function AntAssistant({
     }
   }, [tutorialOpen]);
 
-  // Navigate to step's target section during active tutorial
   useEffect(() => {
     if (!tutorialOpen || !panelOpen || minimized) return;
     const step = TUTORIAL_STEPS[stepIndex];
@@ -153,7 +159,8 @@ export function AntAssistant({
 
   const currentStep = TUTORIAL_STEPS[stepIndex];
   const isLastStep = stepIndex === TUTORIAL_STEPS.length - 1;
-  const contextualTip = CONTEXTUAL_TIPS[activeSection] || CONTEXTUAL_TIPS.dashboard;
+  const contextualTip =
+    CONTEXTUAL_TIPS[activeSection] || CONTEXTUAL_TIPS.dashboard;
 
   const activeExpression: AntExpression = minimized
     ? "sleeping"
@@ -181,9 +188,8 @@ export function AntAssistant({
             exit={{ opacity: 0, y: 10, scale: 0.97 }}
             transition={{ duration: 0.18, ease: "easeOut" }}
             aria-label="JobFitTracker Career Assistant"
-            className="mb-3 w-[calc(100vw-2rem)] max-w-[345px] rounded-xl paper-sheet p-4 shadow-lg"
+            className="mb-3 w-[calc(100vw-2rem)] max-w-[350px] rounded-xl paper-sheet p-4 shadow-lg"
           >
-            {/* Header Controls */}
             <div className="flex items-center justify-between border-b border-[var(--paper-border)] pb-2.5">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-[var(--ink-primary)]">
@@ -218,12 +224,11 @@ export function AntAssistant({
               </div>
             </div>
 
-            {/* Character + Speech Bubble */}
             <div className="mt-3 flex items-center gap-3">
               <div className="shrink-0">
                 <AntMascot
                   expression={activeExpression}
-                  size={74}
+                  size={76}
                   paused={!panelOpen || minimized}
                 />
               </div>
@@ -233,7 +238,6 @@ export function AntAssistant({
               </div>
             </div>
 
-            {/* Footer Actions */}
             {tutorialOpen ? (
               <div className="mt-3.5 flex items-center justify-between border-t border-[var(--paper-border)] pt-3">
                 <button
@@ -259,7 +263,7 @@ export function AntAssistant({
                     <button
                       type="button"
                       onClick={onFinishTutorial}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent-sage)] px-3 py-1.5 text-xs font-semibold text-white hover:brightness-105"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent-sage)] px-3 py-1.5 text-xs font-semibold text-white hover:brightness-105 active:scale-[0.98]"
                     >
                       <Check className="h-3.5 w-3.5" />
                       <span>Finish</span>
@@ -272,7 +276,7 @@ export function AntAssistant({
                           Math.min(TUTORIAL_STEPS.length - 1, i + 1)
                         )
                       }
-                      className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent-sage)] px-3 py-1.5 text-xs font-semibold text-white hover:brightness-105"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent-sage)] px-3 py-1.5 text-xs font-semibold text-white hover:brightness-105 active:scale-[0.98]"
                     >
                       <span>Next</span>
                       <ChevronRight className="h-3.5 w-3.5" />
@@ -295,7 +299,6 @@ export function AntAssistant({
         )}
       </AnimatePresence>
 
-      {/* Floating Assistant Launcher Button */}
       <button
         type="button"
         onClick={() => {
@@ -312,11 +315,11 @@ export function AntAssistant({
             : "Open Career Assistant"
         }
         title="Career Assistant"
-        className="group flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-[var(--paper-border-strong)] bg-[var(--paper-surface)] shadow-md transition hover:-translate-y-0.5 hover:border-[var(--accent-sage)]"
+        className="group flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-[var(--paper-border-strong)] bg-[var(--paper-surface)] shadow-md transition hover:-translate-y-0.5 hover:border-[var(--accent-sage)] active:scale-[0.96]"
       >
         <AntMascot
           expression={panelOpen && !minimized ? activeExpression : "sleeping"}
-          size={42}
+          size={44}
           paused={!panelOpen || minimized}
         />
       </button>

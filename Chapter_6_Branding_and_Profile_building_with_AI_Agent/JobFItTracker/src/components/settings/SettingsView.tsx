@@ -19,6 +19,7 @@ import {
 import { toast } from "sonner";
 import { useJobTracker } from "@/hooks/useJobTracker";
 import { supabaseStorage } from "@/lib/db/supabaseStorage";
+import { storage as indexedDbStorage } from "@/lib/db/indexedDb";
 import type { WorkMode } from "@/types";
 
 interface SettingsViewProps {
@@ -28,6 +29,7 @@ interface SettingsViewProps {
 export function SettingsView({ onRestartTour }: SettingsViewProps) {
   const {
     settings,
+    isGuest,
     updateSettings,
     refreshAll,
     clearAll,
@@ -90,7 +92,9 @@ export function SettingsView({ onRestartTour }: SettingsViewProps) {
 
   const handleExport = async () => {
     try {
-      const backup = await supabaseStorage.exportBackup();
+      const backup = isGuest
+        ? await indexedDbStorage.exportBackup()
+        : await supabaseStorage.exportBackup();
       const blob = new Blob([JSON.stringify(backup, null, 2)], {
         type: "application/json",
       });
@@ -115,7 +119,9 @@ export function SettingsView({ onRestartTour }: SettingsViewProps) {
     reader.onload = async () => {
       try {
         const parsed = JSON.parse(String(reader.result));
-        const res = await supabaseStorage.importBackup(parsed, importMode);
+        const res = isGuest
+          ? await indexedDbStorage.importBackup(parsed, importMode)
+          : await supabaseStorage.importBackup(parsed, importMode);
         await refreshAll();
         toast.success(
           `Imported ${res.jobsImported} job(s) (${importMode}).`
@@ -136,14 +142,24 @@ export function SettingsView({ onRestartTour }: SettingsViewProps) {
 
   return (
     <div className="space-y-6 max-w-4xl">
-      {/* Local Data Notice */}
+      {/* Storage Notice */}
       <div className="flex items-start gap-3 rounded-2xl border border-[var(--accent-brown)]/30 bg-[var(--accent-brown-soft)] p-4 text-xs text-[var(--ink-primary)]">
         <ShieldAlert className="h-4 w-4 shrink-0 text-[var(--accent-brown)] mt-0.5" />
         <div>
-          <span className="font-semibold">Local Browser Storage Notice:</span>{" "}
-          All applications, resumes, and notes belong strictly to this browser
-          and device (IndexedDB). Please export a JSON backup before clearing
-          browser site data or switching devices.
+          {isGuest ? (
+            <>
+              <span className="font-semibold">Guest Mode Local Storage:</span>{" "}
+              Your data is saved locally on this browser and device only and is
+              not synced across devices. Clearing browser data or switching
+              devices may result in losing guest data.
+            </>
+          ) : (
+            <>
+              <span className="font-semibold">Cloud Sync &amp; Backup:</span>{" "}
+              Your applications and custom columns are saved to your Supabase
+              account. You can also export a portable JSON backup anytime.
+            </>
+          )}
         </div>
       </div>
 

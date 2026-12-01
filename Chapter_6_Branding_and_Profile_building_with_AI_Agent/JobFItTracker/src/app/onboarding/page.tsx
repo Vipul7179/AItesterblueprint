@@ -3,7 +3,7 @@ import { JobTrackerProvider } from "@/hooks/useJobTracker";
 import { OnboardingView } from "@/components/onboarding/OnboardingView";
 
 export default async function OnboardingPage() {
-  await requireAuthenticatedUser();
+  await requireAuthenticatedUser({ allowGuest: false });
   return (
     <JobTrackerProvider>
       <OnboardingView />

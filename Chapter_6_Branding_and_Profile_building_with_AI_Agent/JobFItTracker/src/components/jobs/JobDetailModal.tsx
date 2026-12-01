@@ -53,7 +53,7 @@ export function JobDetailModal({
   onClose,
   onEdit,
 }: JobDetailModalProps) {
-  const { changeJobStatus, deleteJob, duplicateJob, updateJob, settings } =
+  const { changeJobStatus, deleteJob, duplicateJob, updateJob, settings, columns } =
     useJobTracker();
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -115,9 +115,9 @@ export function JobDetailModal({
               }
               className="rounded-lg border border-[var(--paper-border-strong)] bg-[var(--paper-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink-primary)]"
             >
-              {STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  Move to: {s}
+              {columns.map((c) => (
+                <option key={c.id} value={c.title}>
+                  Move to: {c.title}
                 </option>
               ))}
             </select>

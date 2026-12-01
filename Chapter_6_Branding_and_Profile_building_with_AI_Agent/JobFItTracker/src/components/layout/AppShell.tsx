@@ -22,11 +22,14 @@ import {
   BookOpen,
   Trash2,
   LogOut,
+  LogIn,
+  User,
 } from "lucide-react";
 import type { NavSection } from "@/types";
 import { useJobTracker } from "@/hooks/useJobTracker";
 import { daysUntilLocal } from "@/lib/utils/date";
 import { cn } from "@/lib/utils/cn";
+import { AuthModal, type AuthModalMode } from "@/components/auth/AuthModal";
 
 interface AppShellProps {
   activeSection: NavSection;
@@ -73,12 +76,21 @@ export function AppShell({
   onSelectJobId,
   children,
 }: AppShellProps) {
-  const { jobs, settings, updateSettings, hasDemoData, removeDemoData, signOut } =
-    useJobTracker();
+  const {
+    jobs,
+    settings,
+    isGuest,
+    updateSettings,
+    hasDemoData,
+    removeDemoData,
+    signOut,
+  } = useJobTracker();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState<AuthModalMode>("signup");
 
   const upcomingFollowUps = jobs.filter((j) => {
     if (!j.followUpDate || j.followUpCompleted) return false;
@@ -86,12 +98,23 @@ export function AppShell({
     return diff !== null && diff <= 7;
   });
 
-  const initials = settings.displayName
-    .split(" ")
-    .map((p) => p[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2);
+  const displayName = isGuest
+    ? "Guest User"
+    : settings.displayName?.trim() || settings.email?.split("@")[0] || "Account";
+
+  const displaySubtitle = isGuest
+    ? "Your data is saved on this device"
+    : settings.careerTitle?.trim() || settings.email || "";
+
+  const initials = isGuest
+    ? "GU"
+    : displayName
+        .split(" ")
+        .filter(Boolean)
+        .map((p) => p[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2);
 
   const toggleTheme = () => {
     updateSettings({ theme: settings.theme === "dark" ? "light" : "dark" });
@@ -194,12 +217,36 @@ export function AppShell({
         {!collapsed && (
           <div className="border-t border-[var(--paper-border)] p-3.5">
             <div className="rounded-xl border border-[var(--paper-border)] bg-[var(--paper-surface-muted)]/70 p-3 text-xs text-[var(--ink-secondary)]">
-              <div className="font-medium text-[var(--ink-primary)]">
-                Cloud Synced • RLS
-              </div>
-              <p className="mt-1 leading-relaxed text-[11px] text-[var(--ink-muted)]">
-                Your applications are privately synced to Supabase PostgreSQL.
-              </p>
+              {isGuest ? (
+                <>
+                  <div className="font-medium text-[var(--ink-primary)]">
+                    Guest Mode (Local)
+                  </div>
+                  <p className="mt-1 leading-relaxed text-[11px] text-[var(--ink-muted)]">
+                    Saved only on this device. Clearing browser data may erase
+                    records.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthModalMode("signup");
+                      setAuthModalOpen(true);
+                    }}
+                    className="mt-2 w-full rounded-lg bg-[var(--accent-sage)] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:brightness-105"
+                  >
+                    Create Free Account
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div className="font-medium text-[var(--ink-primary)]">
+                    Cloud Synced • RLS
+                  </div>
+                  <p className="mt-1 leading-relaxed text-[11px] text-[var(--ink-muted)]">
+                    Your applications are privately synced to Supabase PostgreSQL.
+                  </p>
+                </>
+              )}
             </div>
           </div>
         )}
@@ -433,18 +480,20 @@ export function AppShell({
                 aria-label="Profile menu"
                 className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--paper-border-strong)] bg-[var(--accent-brown-soft)] text-xs font-bold text-[var(--accent-brown)]"
               >
-                {initials || "JF"}
+                {initials || <User className="h-4 w-4" />}
               </button>
 
               {profileOpen && (
-                <div className="absolute right-0 mt-2 w-56 rounded-2xl p-2 paper-sheet z-50">
+                <div className="absolute right-0 mt-2 w-60 rounded-2xl p-2 paper-sheet z-50">
                   <div className="border-b border-[var(--paper-border)] px-3 py-2">
                     <div className="truncate text-xs font-semibold text-[var(--ink-primary)]">
-                      {settings.displayName}
+                      {displayName}
                     </div>
-                    <div className="truncate text-[11px] text-[var(--ink-muted)]">
-                      {settings.careerTitle}
-                    </div>
+                    {displaySubtitle && (
+                      <div className="truncate text-[11px] text-[var(--ink-muted)]">
+                        {displaySubtitle}
+                      </div>
+                    )}
                   </div>
                   <div className="mt-1 space-y-0.5">
                     <button
@@ -477,17 +526,32 @@ export function AppShell({
                       <Settings className="h-3.5 w-3.5" />
                       <span>Profile & Settings</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setProfileOpen(false);
-                        signOut();
-                      }}
-                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-[var(--accent-terracotta)] hover:bg-[var(--accent-terracotta-soft)]"
-                    >
-                      <LogOut className="h-3.5 w-3.5" />
-                      <span>Sign Out</span>
-                    </button>
+                    {isGuest ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileOpen(false);
+                          setAuthModalMode("signup");
+                          setAuthModalOpen(true);
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-[var(--accent-sage)] hover:bg-[var(--accent-sage-soft)]"
+                      >
+                        <LogIn className="h-3.5 w-3.5" />
+                        <span>Create Account / Sign In</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileOpen(false);
+                          signOut();
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-[var(--accent-terracotta)] hover:bg-[var(--accent-terracotta-soft)]"
+                      >
+                        <LogOut className="h-3.5 w-3.5" />
+                        <span>Sign Out</span>
+                      </button>
+                    )}
                   </div>
                 </div>
               )}
@@ -500,6 +564,13 @@ export function AppShell({
           {children}
         </main>
       </div>
+
+      <AuthModal
+        open={authModalOpen}
+        mode={authModalMode}
+        onModeChange={setAuthModalMode}
+        onClose={() => setAuthModalOpen(false)}
+      />
     </div>
   );
 }

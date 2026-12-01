@@ -65,7 +65,7 @@ export function DashboardView({
   onOpenAddJob,
   onSelectJobId,
 }: DashboardViewProps) {
-  const { jobs, activities, settings, loadDemoData } = useJobTracker();
+  const { jobs, columns, activities, settings, loadDemoData } = useJobTracker();
 
   const stats = useMemo(() => {
     const total = jobs.length;
@@ -90,12 +90,12 @@ export function DashboardView({
   }, [jobs]);
 
   const statusChartData = useMemo(() => {
-    return STATUS_ORDER.map((status) => ({
-      status,
-      count: jobs.filter((j) => j.status === status).length,
-      color: STATUS_COLORS[status],
+    return columns.map((col) => ({
+      status: col.title,
+      count: jobs.filter((j) => j.status === col.title).length,
+      color: STATUS_COLORS[col.title] || "#4f6d58",
     }));
-  }, [jobs]);
+  }, [jobs, columns]);
 
   const timelineData = useMemo(() => {
     const map = new Map<string, number>();
@@ -188,8 +188,11 @@ export function DashboardView({
               {todayFormatted}
             </div>
             <h2 className="mt-1 text-xl font-semibold tracking-tight text-[var(--ink-primary)] sm:text-2xl">
-              {getGreeting()}, {settings.displayName.split(" ")[0]}! Ready for
-              your next opportunity?
+              {getGreeting()}
+              {settings.displayName?.trim()
+                ? `, ${settings.displayName.trim().split(" ")[0]}`
+                : ""}
+              ! Ready for your next opportunity?
             </h2>
             <p className="mt-1 text-sm text-[var(--ink-secondary)]">
               Your career journey, organized one opportunity at a time.
@@ -228,7 +231,7 @@ export function DashboardView({
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.25, delay: idx * 0.04 }}
-              className="rounded-2xl p-4 paper-sheet transition hover:-translate-y-0.5"
+              className="rounded-2xl p-4 paper-sheet paper-card-hover"
             >
               <div className="flex items-center justify-between">
                 <span

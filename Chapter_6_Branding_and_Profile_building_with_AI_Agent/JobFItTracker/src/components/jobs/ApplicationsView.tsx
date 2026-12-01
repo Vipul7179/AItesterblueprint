@@ -32,7 +32,7 @@ export function ApplicationsView({
   onEditJob,
   onOpenAddJob,
 }: ApplicationsViewProps) {
-  const { jobs, changeJobStatus, deleteJob } = useJobTracker();
+  const { jobs, columns, changeJobStatus, deleteJob } = useJobTracker();
 
   const [statusFilter, setStatusFilter] = useState<JobStatus | "All">("All");
   const [sortBy, setSortBy] = useState<SortOption>("newest");
@@ -98,12 +98,11 @@ export function ApplicationsView({
                 className={selectClass}
               >
                 <option value="All">All Statuses</option>
-                <option value="Wishlist">Wishlist</option>
-                <option value="Applied">Applied</option>
-                <option value="Follow-up">Follow-up</option>
-                <option value="Interview">Interview</option>
-                <option value="Offer">Offer</option>
-                <option value="Rejected">Rejected</option>
+                {columns.map((c) => (
+                  <option key={c.id} value={c.title}>
+                    {c.title}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -200,12 +199,11 @@ export function ApplicationsView({
                         }
                         className="rounded-lg border border-[var(--paper-border)] bg-[var(--paper-surface)] px-2 py-1 text-xs font-medium text-[var(--ink-primary)]"
                       >
-                        <option value="Wishlist">Wishlist</option>
-                        <option value="Applied">Applied</option>
-                        <option value="Follow-up">Follow-up</option>
-                        <option value="Interview">Interview</option>
-                        <option value="Offer">Offer</option>
-                        <option value="Rejected">Rejected</option>
+                        {columns.map((c) => (
+                          <option key={c.id} value={c.title}>
+                            {c.title}
+                          </option>
+                        ))}
                       </select>
                     </td>
 

@@ -5,7 +5,7 @@ import type { JobStatus, PriorityLevel } from "@/types";
 import { cn } from "@/lib/utils/cn";
 
 export const STATUS_STYLES: Record<
-  JobStatus,
+  string,
   { bg: string; text: string; border: string; dot: string }
 > = {
   Wishlist: {
@@ -46,6 +46,13 @@ export const STATUS_STYLES: Record<
   },
 };
 
+export const CUSTOM_STATUS_STYLE = {
+  bg: "bg-[var(--accent-sage-soft)]/70",
+  text: "text-[var(--accent-sage)]",
+  border: "border-[var(--accent-sage)]/25",
+  dot: "bg-[var(--accent-sage)]",
+};
+
 export function StatusBadge({
   status,
   className,
@@ -53,7 +60,7 @@ export function StatusBadge({
   status: JobStatus;
   className?: string;
 }) {
-  const s = STATUS_STYLES[status] || STATUS_STYLES.Wishlist;
+  const s = STATUS_STYLES[status] || CUSTOM_STATUS_STYLE;
   return (
     <span
       className={cn(

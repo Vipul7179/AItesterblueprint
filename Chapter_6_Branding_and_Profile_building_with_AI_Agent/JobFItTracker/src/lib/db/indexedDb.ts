@@ -3,12 +3,14 @@ import type {
   ActivityLog,
   BackupPayload,
   JobApplication,
+  KanbanColumnConfig,
   ResumeEntry,
   UserSettings,
 } from "@/types";
+import { DEFAULT_JOB_STATUSES } from "@/types";
 
 const DB_NAME = "jobfittracker_db";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 interface JobFitTrackerSchema extends DBSchema {
   jobs: {
@@ -34,27 +36,29 @@ interface JobFitTrackerSchema extends DBSchema {
     key: string;
     value: UserSettings;
   };
+  columns: {
+    key: string;
+    value: KanbanColumnConfig;
+  };
 }
+
+export const DEFAULT_GUEST_COLUMNS: KanbanColumnConfig[] =
+  DEFAULT_JOB_STATUSES.map((title, idx) => ({
+    id: `default-${title.toLowerCase()}`,
+    title,
+    position: idx,
+    isDefault: true,
+  }));
 
 export const DEFAULT_SETTINGS: UserSettings = {
   id: "default",
-  displayName: "Alex Mercer",
-  careerTitle: "Senior Software & QA Engineer",
-  skillsProfile: [
-    "TypeScript",
-    "React",
-    "Next.js",
-    "Playwright",
-    "Node.js",
-    "Tailwind CSS",
-    "REST API",
-    "CI/CD",
-    "PostgreSQL",
-  ],
-  experienceYears: 5,
-  preferredLocations: ["Remote", "San Francisco, CA", "New York, NY"],
-  preferredWorkMode: "Remote",
-  preferredSalaryRange: "$130,000 - $170,000",
+  displayName: "",
+  careerTitle: "",
+  skillsProfile: [],
+  experienceYears: 0,
+  preferredLocations: [],
+  preferredWorkMode: "Any",
+  preferredSalaryRange: "",
   theme: "light",
   onboardingCompleted: false,
   welcomeSeen: false,
@@ -83,6 +87,9 @@ function getDb(): Promise<IDBPDatabase<JobFitTrackerSchema>> {
         }
         if (!db.objectStoreNames.contains("settings")) {
           db.createObjectStore("settings", { keyPath: "id" });
+        }
+        if (!db.objectStoreNames.contains("columns")) {
+          db.createObjectStore("columns", { keyPath: "id" });
         }
       },
       blocked() {
@@ -299,12 +306,34 @@ export const storage = {
     return { jobsImported, resumesImported };
   },
 
+  async getAllColumns(): Promise<KanbanColumnConfig[]> {
+    try {
+      const db = await getDb();
+      const cols = await db.getAll("columns");
+      if (!cols || cols.length === 0) {
+        return DEFAULT_GUEST_COLUMNS;
+      }
+      return [...cols].sort((a, b) => a.position - b.position);
+    } catch {
+      return DEFAULT_GUEST_COLUMNS;
+    }
+  },
+
+  async saveColumnsBulk(cols: KanbanColumnConfig[]): Promise<void> {
+    const db = await getDb();
+    const tx = db.transaction("columns", "readwrite");
+    await tx.store.clear();
+    await Promise.all(cols.map((c) => tx.store.put(c)));
+    await tx.done;
+  },
+
   async clearAllData(): Promise<void> {
     const db = await getDb();
     await Promise.all([
       db.clear("jobs"),
       db.clear("resumes"),
       db.clear("activities"),
+      db.clear("columns"),
       db.put("settings", {
         ...DEFAULT_SETTINGS,
         welcomeSeen: true,

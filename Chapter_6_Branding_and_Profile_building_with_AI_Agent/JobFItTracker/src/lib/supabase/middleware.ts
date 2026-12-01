@@ -24,9 +24,10 @@ export async function updateSession(request: NextRequest) {
   const isProtected = PROTECTED_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
+  const isGuest = request.cookies.get("jobfit_guest")?.value === "1";
 
   if (!isSupabaseConfigured()) {
-    if (isProtected) {
+    if (isProtected && !(isGuest && pathname !== "/onboarding")) {
       const url = request.nextUrl.clone();
       url.pathname = "/";
       url.searchParams.set("auth", "signin");
@@ -60,12 +61,15 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  // Refresh session if expired
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
   if (isProtected && !user) {
+    // Allow Guest Mode on workspace routes (except account onboarding)
+    if (isGuest && pathname !== "/onboarding") {
+      return supabaseResponse;
+    }
     const url = request.nextUrl.clone();
     url.pathname = "/";
     url.searchParams.set("auth", "signin");

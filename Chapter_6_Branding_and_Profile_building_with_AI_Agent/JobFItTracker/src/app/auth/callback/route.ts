@@ -6,7 +6,7 @@ export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
   const nextRaw = searchParams.get("next") ?? "/dashboard";
-  const next = nextRaw.startsWith("/") ? nextRaw : "/dashboard";
+  let next = nextRaw.startsWith("/") ? nextRaw : "/dashboard";
 
   if (!isSupabaseConfigured()) {
     return NextResponse.redirect(`${origin}/?auth=signin`);
@@ -14,8 +14,19 @@ export async function GET(request: Request) {
 
   if (code) {
     const supabase = await createClient();
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) {
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error && data.user) {
+      if (next === "/dashboard") {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("onboarding_completed")
+          .eq("id", data.user.id)
+          .maybeSingle();
+
+        if (profile && profile.onboarding_completed === false) {
+          next = "/onboarding";
+        }
+      }
       return NextResponse.redirect(`${origin}${next}`);
     }
   }

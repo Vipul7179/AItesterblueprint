@@ -80,7 +80,7 @@ export function AuthModal({
     setLoading(true);
     try {
       const supabase = createClient();
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
       });
@@ -96,10 +96,23 @@ export function AuthModal({
         return;
       }
 
+      let destination = "/dashboard";
+      if (data.user) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("onboarding_completed")
+          .eq("id", data.user.id)
+          .maybeSingle();
+
+        if (profile && profile.onboarding_completed === false) {
+          destination = "/onboarding";
+        }
+      }
+
       toast.success("Welcome back to JobFitTracker!");
       onClose();
-      router.push("/dashboard");
       router.refresh();
+      window.location.assign(destination);
     } catch (err) {
       setErrorMsg(
         err instanceof Error ? err.message : "Unable to sign in right now."
@@ -177,8 +190,8 @@ export function AuthModal({
       if (data.session) {
         toast.success("Account created! Let's personalize your notebook.");
         onClose();
-        router.push("/onboarding");
         router.refresh();
+        window.location.assign("/onboarding");
       } else {
         setInfoMsg(
           "Account created! We sent a verification link to your email. Please confirm your email to continue to onboarding."
