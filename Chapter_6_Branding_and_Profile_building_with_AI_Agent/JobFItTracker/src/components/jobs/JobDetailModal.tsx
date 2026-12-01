@@ -12,6 +12,7 @@ import {
   Copy,
   Trash2,
   CheckCircle2,
+  Download,
 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { PriorityBadge, StatusBadge } from "@/components/ui/Badge";
@@ -53,9 +54,22 @@ export function JobDetailModal({
   onClose,
   onEdit,
 }: JobDetailModalProps) {
-  const { changeJobStatus, deleteJob, duplicateJob, updateJob, settings, columns } =
-    useJobTracker();
+  const {
+    changeJobStatus,
+    deleteJob,
+    duplicateJob,
+    updateJob,
+    settings,
+    columns,
+    resumes,
+    downloadResumeFile,
+  } = useJobTracker();
   const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const linkedResume = useMemo(() => {
+    if (!job?.resumeId) return null;
+    return resumes.find((r) => r.id === job.resumeId) || null;
+  }, [job?.resumeId, resumes]);
 
   const fitResult = useMemo(() => {
     if (!job?.jobDescription) return null;
@@ -199,12 +213,29 @@ export function JobDetailModal({
           </div>
 
           <div className="rounded-xl border border-[var(--paper-border)] p-3">
-            <div className="flex items-center gap-1.5 text-[var(--ink-muted)]">
-              <FileText className="h-3.5 w-3.5" />
-              <span>Resume Used</span>
+            <div className="flex items-center justify-between text-[var(--ink-muted)]">
+              <span className="flex items-center gap-1.5">
+                <FileText className="h-3.5 w-3.5" />
+                <span>Resume Used</span>
+              </span>
+              {linkedResume &&
+                (linkedResume.filePath || linkedResume.fileDataUrl) && (
+                  <button
+                    type="button"
+                    onClick={() => downloadResumeFile(linkedResume)}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--accent-sage)] hover:underline"
+                  >
+                    <Download className="h-3 w-3" />
+                    <span>Download</span>
+                  </button>
+                )}
             </div>
             <div className="mt-1 font-medium text-[var(--ink-primary)]">
-              {job.resumeUsed || "None linked"}
+              {linkedResume
+                ? linkedResume.name
+                : !job.resumeId && job.resumeUsed
+                ? job.resumeUsed
+                : "None linked"}
             </div>
           </div>
 

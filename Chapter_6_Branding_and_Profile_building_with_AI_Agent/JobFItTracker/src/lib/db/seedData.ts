@@ -12,47 +12,12 @@ function makeUuid(): string {
   });
 }
 
-const DEMO_RES_1_ID = makeUuid();
-const DEMO_RES_2_ID = makeUuid();
-
 export function createDemoResumes(): ResumeEntry[] {
-  const now = new Date().toISOString();
-  return [
-    {
-      id: DEMO_RES_1_ID,
-      name: "Fullstack_Product_Engineer_v3",
-      fileName: "Alex_Mercer_Fullstack_v3.pdf",
-      fileType: "pdf",
-      fileSize: 248320,
-      versionTag: "v3.2",
-      targetRole: "Senior Frontend / Full-Stack Engineer",
-      notes: "Tailored for React, TypeScript, Next.js, and design systems roles.",
-      createdAt: now,
-      updatedAt: now,
-      isDemo: true,
-    },
-    {
-      id: DEMO_RES_2_ID,
-      name: "SDET_Playwright_Lead_2026",
-      fileName: "Alex_Mercer_QA_Automation.pdf",
-      fileType: "pdf",
-      fileSize: 215040,
-      versionTag: "v2.0",
-      targetRole: "Staff QA / SDET Lead",
-      notes: "Focuses on Playwright, CI/CD pipelines, and shift-left quality.",
-      createdAt: now,
-      updatedAt: now,
-      isDemo: true,
-    },
-  ];
+  return [];
 }
 
-export function createDemoJobs(
-  resumes: ResumeEntry[] = createDemoResumes()
-): JobApplication[] {
+export function createDemoJobs(): JobApplication[] {
   const now = new Date().toISOString();
-  const res1Id = resumes[0]?.id;
-  const res2Id = resumes[1]?.id;
   return [
     {
       id: makeUuid(),
@@ -79,8 +44,6 @@ export function createDemoJobs(
       currency: "USD",
       companyWebsite: "https://linear.app",
       jobUrl: "https://linear.app/careers",
-      resumeId: res1Id,
-      resumeUsed: "Fullstack_Product_Engineer_v3",
       recruiterName: "Maya Lin",
       recruiterEmail: "maya.lin@linearlabs.example",
       priority: "High",
@@ -108,8 +71,6 @@ export function createDemoJobs(
       currency: "USD",
       companyWebsite: "https://vercel.com",
       jobUrl: "https://vercel.com/careers",
-      resumeId: res2Id,
-      resumeUsed: "SDET_Playwright_Lead_2026",
       recruiterName: "Marcus Vance",
       recruiterEmail: "mvance@vercel.example",
       priority: "High",
@@ -136,8 +97,6 @@ export function createDemoJobs(
       currency: "USD",
       companyWebsite: "https://notion.so",
       jobUrl: "https://notion.so/careers",
-      resumeId: res1Id,
-      resumeUsed: "Fullstack_Product_Engineer_v3",
       recruiterName: "Hannah Park",
       priority: "Medium",
       skillsRequired: ["React", "TypeScript", "Accessibility", "Design Systems"],
@@ -168,8 +127,6 @@ export function createDemoJobs(
       salaryRange: "$155,000 - $175,000",
       currency: "USD",
       companyWebsite: "https://raycast.com",
-      resumeId: res1Id,
-      resumeUsed: "Fullstack_Product_Engineer_v3",
       recruiterName: "Thomas Wright",
       priority: "High",
       skillsRequired: ["React", "TypeScript", "Tailwind CSS", "Performance Optimization"],
@@ -190,8 +147,6 @@ export function createDemoJobs(
       currency: "USD",
       companyWebsite: "https://figma.com",
       jobUrl: "https://figma.com/careers",
-      resumeId: res2Id,
-      resumeUsed: "SDET_Playwright_Lead_2026",
       priority: "Medium",
       skillsRequired: ["TypeScript", "Playwright", "Node.js", "Docker"],
       personalNotes: "Tailor resume to highlight WebGL/canvas testing experience.",
@@ -210,8 +165,6 @@ export function createDemoJobs(
       employmentType: "Full-time",
       salaryRange: "$160,000 - $190,000",
       currency: "USD",
-      resumeId: res1Id,
-      resumeUsed: "Fullstack_Product_Engineer_v3",
       priority: "Low",
       skillsRequired: ["Ruby", "TypeScript", "React", "PostgreSQL"],
       personalNotes: "Role closed due to internal transfer. Reapply in Q2.",

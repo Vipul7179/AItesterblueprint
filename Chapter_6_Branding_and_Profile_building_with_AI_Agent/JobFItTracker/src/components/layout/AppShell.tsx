@@ -48,9 +48,11 @@ const NAV_ITEMS: Array<{
   tourId?: string;
 }> = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, tourId: "tour-dashboard" },
-  { id: "applications", label: "My Applications", icon: Briefcase },
   { id: "board", label: "Job Board", icon: Kanban, tourId: "tour-board" },
+  { id: "applications", label: "My Applications", icon: Briefcase },
   { id: "followups", label: "Follow-ups", icon: Bell, tourId: "tour-followups" },
+  { id: "resumes", label: "Resume Library", icon: FileText, tourId: "tour-resumes" },
+  { id: "calendar", label: "Interview Calendar", icon: CalendarDays },
   { id: "analytics", label: "Analytics", icon: BarChart3, tourId: "tour-analytics" },
   { id: "settings", label: "Settings", icon: Settings, tourId: "tour-settings" },
 ];

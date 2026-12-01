@@ -207,6 +207,7 @@ function TrackerWorkspace({
           setEditingJob(null);
         }}
         editingJob={editingJob}
+        onOpenResumeLibrary={() => handleNavigate("resumes")}
       />
 
       <JobDetailModal

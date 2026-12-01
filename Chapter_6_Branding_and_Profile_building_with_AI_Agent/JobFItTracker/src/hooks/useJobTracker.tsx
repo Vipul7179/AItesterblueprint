@@ -21,7 +21,7 @@ import {
   storage as indexedDbStorage,
   DEFAULT_GUEST_COLUMNS,
 } from "@/lib/db/indexedDb";
-import { createDemoJobs, createDemoResumes } from "@/lib/db/seedData";
+import { createDemoJobs } from "@/lib/db/seedData";
 import { initAudioUnlock, playWoodenTapSound } from "@/lib/utils/sound";
 import type {
   ActivityLog,
@@ -644,10 +644,36 @@ export function JobTrackerProvider({
       const target = resumes.find((r) => r.id === id);
       if (isGuestRef.current) {
         await indexedDbStorage.deleteResume(id);
+        const affected = jobsRef.current.filter((j) => j.resumeId === id);
+        if (affected.length > 0) {
+          await indexedDbStorage.saveJobsBulk(
+            affected.map((j) => ({
+              ...j,
+              resumeId: undefined,
+              resumeUsed: undefined,
+            }))
+          );
+        }
       } else {
+        // DB foreign key has ON DELETE SET NULL on resume_id; also clear resume_used for affected jobs
+        const affected = jobsRef.current.filter((j) => j.resumeId === id);
         await supabaseStorage.deleteResume(id, target?.filePath);
+        for (const j of affected) {
+          await supabaseStorage.updateJob(
+            j.id,
+            { resumeId: undefined, resumeUsed: undefined },
+            { ...j, resumeId: undefined, resumeUsed: undefined }
+          );
+        }
       }
       setResumes((prev) => prev.filter((r) => r.id !== id));
+      setJobs((prev) =>
+        prev.map((j) =>
+          j.resumeId === id
+            ? { ...j, resumeId: undefined, resumeUsed: undefined }
+            : j
+        )
+      );
       toast.success("Resume removed");
     },
     [resumes]
@@ -655,7 +681,14 @@ export function JobTrackerProvider({
 
   const downloadResumeFile = useCallback(async (resume: ResumeEntry) => {
     if (isGuestRef.current) {
-      toast.info("Private cloud resume downloads require a free account.");
+      if (resume.fileDataUrl) {
+        const a = document.createElement("a");
+        a.href = resume.fileDataUrl;
+        a.download = resume.fileName || `${resume.name}.${resume.fileType}`;
+        a.click();
+        return;
+      }
+      toast.info("No file attached to this guest resume entry.");
       return;
     }
     if (!resume.filePath) {
@@ -680,27 +713,17 @@ export function JobTrackerProvider({
   );
 
   const loadDemoData = useCallback(async () => {
-    const demoResumes = createDemoResumes();
-    const demoJobs = createDemoJobs(demoResumes);
+    const demoJobs = createDemoJobs();
 
     if (isGuestRef.current) {
-      for (const r of demoResumes) await indexedDbStorage.saveResume(r);
       await indexedDbStorage.saveJobsBulk(demoJobs);
     } else {
-      const resumeIdMap = new Map<string, string>();
-      for (const r of demoResumes) {
-        const { id: oldId, createdAt: _c, updatedAt: _u, ...rest } = r;
-        const createdResume = await supabaseStorage.createResume(rest);
-        resumeIdMap.set(oldId, createdResume.id);
-      }
       for (const j of demoJobs) {
         const { id: _id, updatedAt: _u, ...rest } = j;
-        const mappedResumeId = rest.resumeId
-          ? resumeIdMap.get(rest.resumeId)
-          : undefined;
         await supabaseStorage.createJob({
           ...rest,
-          resumeId: mappedResumeId,
+          resumeId: undefined,
+          resumeUsed: undefined,
         });
       }
     }

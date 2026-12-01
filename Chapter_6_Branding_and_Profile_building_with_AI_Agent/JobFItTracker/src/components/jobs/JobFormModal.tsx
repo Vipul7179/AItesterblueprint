@@ -17,6 +17,7 @@ interface JobFormModalProps {
   open: boolean;
   onClose: () => void;
   editingJob?: JobApplication | null;
+  onOpenResumeLibrary?: () => void;
 }
 
 const STATUS_OPTIONS: JobStatus[] = [
@@ -32,6 +33,7 @@ export function JobFormModal({
   open,
   onClose,
   editingJob,
+  onOpenResumeLibrary,
 }: JobFormModalProps) {
   const { addJob, updateJob, resumes, columns } = useJobTracker();
 
@@ -51,7 +53,7 @@ export function JobFormModal({
   const [workMode, setWorkMode] = useState<WorkMode>("Remote");
   const [priority, setPriority] = useState<PriorityLevel>("Medium");
   const [salaryRange, setSalaryRange] = useState("");
-  const [resumeUsed, setResumeUsed] = useState("");
+  const [resumeId, setResumeId] = useState("");
   const [recruiterName, setRecruiterName] = useState("");
   const [jobDescription, setJobDescription] = useState("");
 
@@ -76,7 +78,11 @@ export function JobFormModal({
       setWorkMode(editingJob.workMode || "Remote");
       setPriority(editingJob.priority || "Medium");
       setSalaryRange(editingJob.salaryRange || "");
-      setResumeUsed(editingJob.resumeUsed || "");
+      const matchedById = resumes.find((r) => r.id === editingJob.resumeId);
+      const matchedByName = !matchedById && editingJob.resumeUsed
+        ? resumes.find((r) => r.name === editingJob.resumeUsed)
+        : undefined;
+      setResumeId(matchedById?.id || matchedByName?.id || "");
       setRecruiterName(editingJob.recruiterName || "");
       setJobDescription(editingJob.jobDescription || "");
     } else {
@@ -93,7 +99,7 @@ export function JobFormModal({
       setWorkMode("Remote");
       setPriority("Medium");
       setSalaryRange("");
-      setResumeUsed("");
+      setResumeId("");
       setRecruiterName("");
       setJobDescription("");
     }
@@ -119,7 +125,7 @@ export function JobFormModal({
     if (saving || !validate()) return;
     setSaving(true);
     try {
-      const matchedResume = resumes.find((r) => r.name === resumeUsed);
+      const matchedResume = resumes.find((r) => r.id === resumeId);
       const trimmedUrl = jobUrl.trim() || undefined;
 
       const payload = {
@@ -138,8 +144,8 @@ export function JobFormModal({
         priority,
         salaryRange: salaryRange.trim() || undefined,
         currency: editingJob?.currency || "USD",
-        resumeId: matchedResume?.id,
-        resumeUsed: resumeUsed.trim() || undefined,
+        resumeId: matchedResume?.id || undefined,
+        resumeUsed: matchedResume?.name || undefined,
         recruiterName: recruiterName.trim() || undefined,
         jobDescription: jobDescription.trim() || undefined,
         skillsRequired: editingJob?.skillsRequired || [],
@@ -347,18 +353,41 @@ export function JobFormModal({
               </div>
               <div>
                 <label className={labelClass}>Resume Used</label>
-                <input
-                  list="additional-resume-options"
-                  value={resumeUsed}
-                  onChange={(e) => setResumeUsed(e.target.value)}
-                  placeholder="Optional resume name"
-                  className={inputClass}
-                />
-                <datalist id="additional-resume-options">
-                  {resumes.map((r) => (
-                    <option key={r.id} value={r.name} />
-                  ))}
-                </datalist>
+                {resumes.length === 0 ? (
+                  <div className="mt-1 rounded-xl border border-dashed border-[var(--paper-border-strong)] bg-[var(--paper-bg)] px-3 py-2 text-[11px] text-[var(--ink-muted)]">
+                    No resume uploaded.{" "}
+                    {onOpenResumeLibrary && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          onOpenResumeLibrary();
+                        }}
+                        className="font-semibold text-[var(--accent-sage)] hover:underline"
+                      >
+                        Go to Resume Library
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <select
+                    value={resumeId}
+                    onChange={(e) => setResumeId(e.target.value)}
+                    aria-label="Resume Used"
+                    className={inputClass}
+                  >
+                    <option value="">-- No Resume Selected --</option>
+                    {resumes.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name}
+                        {r.versionTag ? ` (${r.versionTag})` : ""}
+                        {r.fileType !== "manual"
+                          ? ` • ${r.fileType.toUpperCase()}`
+                          : ""}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
               <div>
                 <label className={labelClass}>Recruiter Name</label>
