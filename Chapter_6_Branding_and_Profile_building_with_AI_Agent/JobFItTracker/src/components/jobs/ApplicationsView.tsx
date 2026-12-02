@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import {
-  Search,
+  Briefcase,
   Filter,
   ArrowUpDown,
   ExternalLink,
@@ -72,18 +72,24 @@ export function ApplicationsView({
 
   return (
     <div className="space-y-5">
-      {/* Search, Filter & Sort Bar */}
-      <div className="rounded-2xl p-4 paper-sheet">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Search by company or job title..."
-              className="w-full rounded-xl border border-[var(--paper-border)] bg-[var(--paper-bg)] py-2 pl-9 pr-3 text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent-sage)] focus:outline-none"
-            />
+      {/* Compact Filter & Sort Bar (Global Search & Add Job live in top header) */}
+      <div className="rounded-2xl px-4 py-3 paper-sheet">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs font-medium text-[var(--ink-secondary)]">
+            Showing{" "}
+            <span className="font-mono-num font-semibold text-[var(--ink-primary)]">
+              {filteredJobs.length}
+            </span>{" "}
+            of{" "}
+            <span className="font-mono-num font-semibold text-[var(--ink-primary)]">
+              {jobs.length}
+            </span>{" "}
+            applications
+            {searchQuery.trim() && (
+              <span className="ml-1.5 rounded-md bg-[var(--accent-sage-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent-sage)]">
+                matching &ldquo;{searchQuery.trim()}&rdquo;
+              </span>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -129,31 +135,44 @@ export function ApplicationsView({
                 <span>Clear</span>
               </button>
             )}
-
-            <button
-              type="button"
-              onClick={onOpenAddJob}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent-sage)] px-3.5 py-2 text-xs font-semibold text-white"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Add Job</span>
-            </button>
           </div>
         </div>
       </div>
 
-      {/* Simple Table */}
+      {/* Applications Table */}
       <div className="overflow-hidden rounded-2xl paper-sheet">
         {filteredJobs.length === 0 ? (
-          <div className="p-12 text-center">
-            <p className="text-sm font-medium text-[var(--ink-primary)]">
-              No job applications found
-            </p>
-            <p className="mt-1 text-xs text-[var(--ink-muted)]">
+          <div className="flex flex-col items-center justify-center px-6 py-12 text-center paper-ruled">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--paper-border)] bg-[var(--paper-bg)] text-[var(--accent-sage)]">
+              <Briefcase className="h-5 w-5" />
+            </div>
+            <p className="mt-3 text-sm font-semibold text-[var(--ink-primary)]">
               {jobs.length === 0
-                ? "Click Add Job to save your first opportunity."
-                : "Try clearing your search or status filter."}
+                ? "No applications logged yet"
+                : "No matching applications"}
             </p>
+            <p className="mt-1 max-w-sm text-xs leading-relaxed text-[var(--ink-muted)]">
+              {jobs.length === 0
+                ? "Track companies, roles, priorities, and follow-up dates in one structured table."
+                : "Adjust your status filter or global search query to see more records."}
+            </p>
+            <button
+              type="button"
+              onClick={jobs.length === 0 ? onOpenAddJob : clearFilters}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent-sage)] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:brightness-105"
+            >
+              {jobs.length === 0 ? (
+                <>
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add First Application</span>
+                </>
+              ) : (
+                <>
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>Reset Filters</span>
+                </>
+              )}
+            </button>
           </div>
         ) : (
           <div className="overflow-x-auto">

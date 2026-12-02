@@ -82,22 +82,22 @@ function KanbanCard({
         }
       }}
       className={cn(
-        "group cursor-grab active:cursor-grabbing rounded-xl border border-[var(--paper-border)] bg-[var(--paper-surface)] p-3.5 shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-[var(--accent-sage)]/55 hover:shadow-md",
+        "group cursor-grab active:cursor-grabbing rounded-xl border border-[var(--paper-border)] bg-[var(--paper-surface)] p-4 shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-[var(--accent-sage)]/55 hover:shadow-md",
         isDragging && !isOverlay && "opacity-30 scale-[0.98]",
         isOverlay &&
           "scale-[1.03] rotate-[1.5deg] shadow-2xl ring-2 ring-[var(--accent-sage)]/45"
       )}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--paper-border)] bg-[var(--paper-bg)] text-xs font-bold text-[var(--accent-brown)]">
+      <div className="flex items-start justify-between gap-2.5">
+        <div className="flex items-start gap-3 min-w-0">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--paper-border)] bg-[var(--paper-bg)] text-[13px] font-bold text-[var(--accent-brown)]">
             {initials}
           </div>
           <div className="min-w-0">
-            <div className="truncate text-xs font-bold text-[var(--ink-primary)]">
+            <div className="text-[15px] font-semibold leading-snug text-[var(--ink-primary)] break-words">
               {job.companyName}
             </div>
-            <div className="truncate text-[11px] font-medium text-[var(--ink-secondary)]">
+            <div className="mt-0.5 text-[14px] font-normal leading-snug text-[var(--ink-secondary)] line-clamp-2">
               {job.jobTitle}
             </div>
           </div>
@@ -111,27 +111,27 @@ function KanbanCard({
             aria-label={`Open ${job.companyName} posting`}
             className="shrink-0 rounded p-1 text-[var(--ink-muted)] hover:bg-[var(--paper-surface-muted)] hover:text-[var(--accent-blue)]"
           >
-            <ExternalLink className="h-3.5 w-3.5" />
+            <ExternalLink className="h-4 w-4" />
           </a>
         )}
       </div>
 
-      <div className="mt-3 flex items-center justify-between gap-2 border-t border-dashed border-[var(--paper-border)] pt-2.5 text-[10px]">
-        <StatusBadge status={job.status} className="text-[10px] px-2 py-0.5" />
+      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-[var(--paper-border)] pt-3 text-[13px]">
+        <StatusBadge status={job.status} className="text-xs px-2.5 py-0.5" />
 
-        <div className="flex items-center gap-1.5 text-[var(--ink-muted)]">
+        <div className="flex items-center gap-2 text-[13px] text-[var(--ink-muted)]">
           {job.followUpDate && !job.followUpCompleted && (
             <span
               title={`Follow-up: ${formatShortDate(job.followUpDate)}`}
-              className="inline-flex items-center gap-1 rounded bg-[var(--accent-brown-soft)] px-1.5 py-0.5 font-medium text-[var(--accent-brown)]"
+              className="inline-flex items-center gap-1 rounded bg-[var(--accent-brown-soft)] px-2 py-0.5 text-[12px] font-medium text-[var(--accent-brown)]"
             >
-              <BellRing className="h-2.5 w-2.5" />
+              <BellRing className="h-3 w-3" />
               {formatShortDate(job.followUpDate)}
             </span>
           )}
           {job.dateApplied && (
-            <span className="font-mono-num inline-flex items-center gap-1">
-              <Calendar className="h-3 w-3" />
+            <span className="font-mono-num inline-flex items-center gap-1 text-[13px]">
+              <Calendar className="h-3.5 w-3.5" />
               {formatShortDate(job.dateApplied)}
             </span>
           )}
@@ -169,17 +169,18 @@ function KanbanColumn({
     <div
       ref={setNodeRef}
       className={cn(
-        "flex h-[calc(100vh-14.5rem)] min-h-[460px] w-[285px] shrink-0 flex-col rounded-xl border border-[var(--paper-border)] bg-[var(--paper-surface)]/80 transition-colors",
-        isOver && "border-[var(--accent-sage)] bg-[var(--accent-sage-soft)]/35"
+        "flex h-[calc(100vh-14.5rem)] min-h-[460px] w-[285px] sm:w-[304px] shrink-0 flex-col rounded-xl border border-[var(--paper-border)] bg-[var(--paper-surface)]/80 transition-all duration-150",
+        isOver &&
+          "border-[var(--accent-sage)] bg-[var(--accent-sage-soft)]/40 ring-2 ring-[var(--accent-sage)]/30"
       )}
     >
-      <div className="flex items-center justify-between gap-1.5 border-b border-[var(--paper-border)] px-3 py-3">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className={cn("h-2 w-2 shrink-0 rounded-full", style.dot)} />
-          <span className="truncate text-xs font-bold text-[var(--ink-primary)]">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--paper-border)] px-3.5 py-3.5">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", style.dot)} />
+          <span className="truncate text-[15px] sm:text-base font-semibold text-[var(--ink-primary)]">
             {column.title}
           </span>
-          <span className="font-mono-num shrink-0 rounded-full border border-[var(--paper-border)] bg-[var(--paper-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-secondary)]">
+          <span className="font-mono-num shrink-0 rounded-full border border-[var(--paper-border)] bg-[var(--paper-surface)] px-2.5 py-0.5 text-[13px] sm:text-sm font-semibold text-[var(--ink-secondary)]">
             {jobs.length}
           </span>
         </div>
@@ -230,9 +231,9 @@ function KanbanColumn({
         </div>
       </div>
 
-      <div className="flex-1 space-y-2.5 overflow-y-auto p-2.5">
+      <div className="flex-1 space-y-3 overflow-y-auto p-3">
         {jobs.length === 0 ? (
-          <div className="flex h-24 items-center justify-center rounded-xl border border-dashed border-[var(--paper-border-strong)] p-3 text-center text-[11px] text-[var(--ink-muted)]">
+          <div className="flex h-28 items-center justify-center rounded-xl border border-dashed border-[var(--paper-border-strong)] p-4 text-center text-sm text-[var(--ink-muted)]">
             Drop job card here
           </div>
         ) : (
@@ -378,28 +379,30 @@ export function KanbanBoardView({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-[var(--ink-secondary)]">
+        <p className="text-[15px] sm:text-base text-[var(--ink-secondary)]">
           Drag cards between stages to update application status immediately.
         </p>
         <div className="flex items-center gap-2">
+          {jobs.length === 0 && (
+            <button
+              type="button"
+              onClick={onOpenAddJob}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent-sage)] px-4 py-2 text-sm font-semibold text-white"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Add First Job</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
               setNewColName("");
               setAddColOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--paper-border-strong)] bg-[var(--paper-surface)] px-3 py-2 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--paper-surface-muted)]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--paper-border-strong)] bg-[var(--paper-surface)] px-3.5 py-2 text-sm font-semibold text-[var(--ink-primary)] hover:bg-[var(--paper-surface-muted)]"
           >
-            <Plus className="h-3.5 w-3.5 text-[var(--accent-sage)]" />
+            <Plus className="h-4 w-4 text-[var(--accent-sage)]" />
             <span>Add Column</span>
-          </button>
-          <button
-            type="button"
-            onClick={onOpenAddJob}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent-sage)] px-3.5 py-2 text-xs font-semibold text-white"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Add Job</span>
           </button>
         </div>
       </div>
@@ -446,10 +449,10 @@ export function KanbanBoardView({
             <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--paper-border)] bg-[var(--paper-surface)] text-[var(--accent-sage)] shadow-xs">
               <Plus className="h-5 w-5" />
             </div>
-            <span className="text-xs font-semibold text-[var(--ink-primary)]">
+            <span className="text-sm font-semibold text-[var(--ink-primary)]">
               Add Column
             </span>
-            <span className="text-[11px] text-[var(--ink-muted)]">
+            <span className="text-[13px] text-[var(--ink-muted)]">
               Create a custom stage
             </span>
           </button>

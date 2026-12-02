@@ -293,14 +293,16 @@ export function ResumeLibraryView() {
       {/* Resume List */}
       <div className="space-y-3">
         {resumes.length === 0 ? (
-          <div className="rounded-2xl p-10 text-center paper-sheet">
-            <FileText className="mx-auto h-8 w-8 text-[var(--ink-muted)]" />
-            <p className="mt-2 text-sm font-semibold text-[var(--ink-primary)]">
+          <div className="flex flex-col items-center justify-center rounded-2xl p-10 text-center paper-sheet paper-ruled">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--paper-border)] bg-[var(--paper-bg)] text-[var(--accent-brown)]">
+              <FileText className="h-6 w-6" />
+            </div>
+            <p className="mt-3 text-sm font-semibold text-[var(--ink-primary)]">
               Your Resume Library is empty
             </p>
-            <p className="mt-1 text-xs text-[var(--ink-muted)]">
-              Upload your PDF or DOCX resume versions to attach them to job
-              applications and compare interview performance.
+            <p className="mt-1 max-w-sm text-xs leading-relaxed text-[var(--ink-muted)]">
+              Upload your PDF or DOCX resume versions using the form on the left
+              to attach them to job applications and compare interview rates.
             </p>
           </div>
         ) : (

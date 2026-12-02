@@ -15,7 +15,14 @@ import {
   LineChart,
   Line,
 } from "recharts";
-import { TrendingUp, Target, Award, Layers } from "lucide-react";
+import {
+  TrendingUp,
+  Target,
+  Award,
+  Layers,
+  BarChart3,
+  Sparkles,
+} from "lucide-react";
 import { useJobTracker } from "@/hooks/useJobTracker";
 import { parseLocalDate } from "@/lib/utils/date";
 import type { JobStatus } from "@/types";
@@ -32,7 +39,7 @@ const STATUSES: JobStatus[] = [
 const COLORS = ["#8a8275", "#4e6e8e", "#8c6239", "#5c7a67", "#10b981", "#c46b54"];
 
 export function AnalyticsView() {
-  const { jobs, resumes } = useJobTracker();
+  const { jobs, resumes, loadDemoData } = useJobTracker();
 
   const metrics = useMemo(() => {
     const submitted = jobs.filter((j) => j.status !== "Wishlist").length;
@@ -128,6 +135,50 @@ export function AnalyticsView() {
       pct: jobs.length > 0 ? Math.round((metrics.offers / jobs.length) * 100) : 0,
     },
   ];
+
+  if (jobs.length === 0) {
+    return (
+      <div className="space-y-5">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {[
+            { label: "Interview Conversion", value: "0%", sub: "No submissions yet" },
+            { label: "Offer Conversion", value: "0%", sub: "No interviews yet" },
+            { label: "Active Pipeline", value: "0", sub: "0 active roles" },
+            { label: "Resumes Tracked", value: String(resumes.length), sub: "In Resume Library" },
+          ].map((kpi) => (
+            <div key={kpi.label} className="rounded-2xl p-4 paper-sheet">
+              <div className="text-xs font-medium text-[var(--ink-muted)]">{kpi.label}</div>
+              <div className="font-mono-num mt-1.5 text-2xl font-bold text-[var(--ink-primary)]">
+                {kpi.value}
+              </div>
+              <p className="mt-0.5 text-[11px] text-[var(--ink-muted)]">{kpi.sub}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex flex-col items-center justify-center rounded-2xl p-10 text-center paper-sheet paper-ruled">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--paper-border)] bg-[var(--paper-bg)] text-[var(--accent-sage)]">
+            <BarChart3 className="h-6 w-6" />
+          </div>
+          <h2 className="mt-3 text-base font-semibold text-[var(--ink-primary)]">
+            Analytics unlock as you track applications
+          </h2>
+          <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[var(--ink-secondary)]">
+            See stage distribution, weekly application cadence, funnel conversion
+            rates, and which resume version earns the most interviews.
+          </p>
+          <button
+            type="button"
+            onClick={loadDemoData}
+            className="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-[var(--paper-border-strong)] bg-[var(--paper-bg)] px-4 py-2 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--paper-surface-muted)]"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-[var(--accent-brown)]" />
+            <span>Preview with Demo Data</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

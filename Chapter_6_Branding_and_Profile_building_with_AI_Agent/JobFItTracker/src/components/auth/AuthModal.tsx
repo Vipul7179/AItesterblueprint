@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Modal } from "@/components/ui/Modal";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
@@ -296,6 +297,9 @@ export function AuthModal({
       maxWidthClass="max-w-md"
     >
       <div className="space-y-4">
+        <div className="flex justify-center pb-1">
+          <BrandLogo size={34} subtitle="your career journal" />
+        </div>
         {errorMsg && (
           <div className="flex items-start gap-2 rounded-xl border border-[var(--accent-terracotta)]/30 bg-[var(--accent-terracotta-soft)] p-3 text-xs text-[var(--accent-terracotta)]">
             <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />

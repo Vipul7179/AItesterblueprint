@@ -13,6 +13,7 @@ import {
   Mail,
   Linkedin,
   Globe,
+  Github,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -276,7 +277,11 @@ export function SettingsView({ onRestartTour }: SettingsViewProps) {
       </form>
 
       {/* Appearance & Onboarding */}
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="pt-1">
+        <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-muted)]">
+          Appearance &amp; Experience
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-2xl p-5 paper-sheet space-y-3">
           <h3 className="text-sm font-bold text-[var(--ink-primary)]">
             Notebook Theme
@@ -375,9 +380,14 @@ export function SettingsView({ onRestartTour }: SettingsViewProps) {
           </div>
         </div>
       </div>
+      </div>
 
       {/* Backup, Restore & Reset */}
-      <div className="rounded-2xl p-5 sm:p-6 paper-sheet space-y-4">
+      <div>
+        <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-muted)]">
+          Workspace Data &amp; Backups
+        </div>
+        <div className="rounded-2xl p-5 paper-sheet space-y-4">
         <h3 className="text-sm font-bold text-[var(--ink-primary)]">
           Data Export, Import & Reset
         </h3>
@@ -479,29 +489,22 @@ export function SettingsView({ onRestartTour }: SettingsViewProps) {
           )}
         </div>
       </div>
+      </div>
 
       {/* About & Contact */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-4 paper-sheet text-xs text-[var(--ink-muted)]">
         <div>
-          <span className="font-medium text-[var(--ink-primary)]">
+          <span className="font-semibold text-[var(--ink-primary)]">
             JobFitTracker
           </span>{" "}
-          • Built by Vipul
+          • Built by Vipul Singh
         </div>
-        <div className="flex items-center gap-4">
-          <a
-            href="mailto:vipulsingh.prof@gmail.com"
-            aria-label="Email Vipul"
-            className="inline-flex items-center gap-1.5 hover:text-[var(--ink-primary)]"
-          >
-            <Mail className="h-3.5 w-3.5" />
-            <span>Email</span>
-          </a>
+        <div className="flex flex-wrap items-center gap-4">
           <a
             href="https://www.linkedin.com/in/vipul-singh-46792a1a4/"
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Vipul on LinkedIn"
+            aria-label="Vipul Singh on LinkedIn"
             className="inline-flex items-center gap-1.5 hover:text-[var(--ink-primary)]"
           >
             <Linkedin className="h-3.5 w-3.5" />
@@ -511,11 +514,29 @@ export function SettingsView({ onRestartTour }: SettingsViewProps) {
             href="https://vipulqa.netlify.app/"
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Vipul Portfolio"
+            aria-label="Vipul Singh Portfolio"
             className="inline-flex items-center gap-1.5 hover:text-[var(--ink-primary)]"
           >
             <Globe className="h-3.5 w-3.5" />
             <span>Portfolio</span>
+          </a>
+          <a
+            href="https://github.com/Vipulprof"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Vipul Singh on GitHub"
+            className="inline-flex items-center gap-1.5 hover:text-[var(--ink-primary)]"
+          >
+            <Github className="h-3.5 w-3.5" />
+            <span>GitHub</span>
+          </a>
+          <a
+            href="mailto:vipulsingh.prof@gmail.com"
+            aria-label="Email Vipul Singh"
+            className="inline-flex items-center gap-1.5 hover:text-[var(--ink-primary)]"
+          >
+            <Mail className="h-3.5 w-3.5" />
+            <span>Email</span>
           </a>
         </div>
       </div>

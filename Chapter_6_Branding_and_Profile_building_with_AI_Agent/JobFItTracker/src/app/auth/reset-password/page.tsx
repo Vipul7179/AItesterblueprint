@@ -3,8 +3,9 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BookOpen, Lock, Eye, EyeOff, ArrowRight, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Lock, Eye, EyeOff, ArrowRight, AlertCircle, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
+import { BrandLogoMark } from "@/components/ui/BrandLogo";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
@@ -66,9 +67,7 @@ export default function ResetPasswordPage() {
     <div className="flex min-h-screen items-center justify-center notebook-bg p-4">
       <div className="w-full max-w-md rounded-3xl p-6 sm:p-8 paper-sheet space-y-5">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-sage)] text-white">
-            <BookOpen className="h-4.5 w-4.5" />
-          </div>
+          <BrandLogoMark size={36} />
           <div>
             <h1 className="text-base font-bold text-[var(--ink-primary)]">
               Set a New Password

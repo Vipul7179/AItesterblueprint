@@ -1,6 +1,5 @@
 import { ImageResponse } from "next/og";
 
-export const runtime = "edge";
 export const alt = "JobFitTracker — Your Career Journal";
 export const size = {
   width: 1200,
@@ -31,20 +30,37 @@ export default function OpenGraphImage() {
         <div style={{ display: "flex", alignItems: "center", gap: "18px" }}>
           <div
             style={{
-              width: "52px",
-              height: "52px",
+              width: "56px",
+              height: "56px",
               borderRadius: "12px",
-              backgroundColor: "#4F6D58",
+              backgroundColor: "#FAF7F2",
+              border: "3px solid #D3C7B4",
               display: "flex",
               alignItems: "center",
-              justifyContent: "center",
-              color: "#FAF7F2",
-              fontSize: "24px",
-              fontWeight: 700,
-              fontFamily: "serif",
+              overflow: "hidden",
             }}
           >
-            JF
+            <div
+              style={{
+                width: "12px",
+                height: "56px",
+                backgroundColor: "#4F6D58",
+              }}
+            />
+            <div
+              style={{
+                flex: 1,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "#242220",
+                fontSize: "22px",
+                fontWeight: 700,
+                fontFamily: "sans-serif",
+              }}
+            >
+              JF
+            </div>
           </div>
           <div
             style={{

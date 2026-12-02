@@ -3,8 +3,9 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { BookOpen, ArrowRight, AlertCircle, Loader2 } from "lucide-react";
+import { ArrowRight, AlertCircle, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { useJobTracker } from "@/hooks/useJobTracker";
 import type { WorkMode } from "@/types";
 
@@ -109,12 +110,9 @@ export function OnboardingView() {
         <div className="p-6 pl-8 sm:p-10 sm:pl-12">
           {/* Header */}
           <div className="border-b border-[var(--paper-border)] pb-6">
-            <div className="flex items-center gap-2.5 text-xs font-medium text-[var(--accent-sage)]">
-              <BookOpen className="h-4 w-4" />
-              <span>JobFitTracker • Career Journal Setup</span>
-            </div>
+            <BrandLogo size={36} subtitle="career journal setup" />
 
-            <h1 className="mt-3 text-2xl font-semibold tracking-tight text-[var(--ink-primary)] sm:text-[30px] leading-tight">
+            <h1 className="mt-4 text-2xl font-semibold tracking-tight text-[var(--ink-primary)] sm:text-[30px] leading-tight">
               Personalize your workspace
             </h1>
             <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-secondary)]">

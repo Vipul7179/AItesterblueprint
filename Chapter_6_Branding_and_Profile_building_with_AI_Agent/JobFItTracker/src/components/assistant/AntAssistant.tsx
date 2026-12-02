@@ -3,13 +3,13 @@
 import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronLeft, ChevronRight, Minus, X, Check } from "lucide-react";
-import { AntMascot, type AntExpression } from "./AntMascot";
+import { RabbitMascot, type MascotExpression } from "./RabbitMascot";
 import type { NavSection } from "@/types";
 
 interface TutorialStep {
   title: string;
   message: string;
-  expression: AntExpression;
+  expression: MascotExpression;
   navigateTo?: NavSection;
 }
 
@@ -66,7 +66,7 @@ const TUTORIAL_STEPS: TutorialStep[] = [
 
 const CONTEXTUAL_TIPS: Record<
   NavSection,
-  { title: string; message: string; expression: AntExpression }
+  { title: string; message: string; expression: MascotExpression }
 > = {
   dashboard: {
     title: "Dashboard Tip",
@@ -162,7 +162,7 @@ export function AntAssistant({
   const contextualTip =
     CONTEXTUAL_TIPS[activeSection] || CONTEXTUAL_TIPS.dashboard;
 
-  const activeExpression: AntExpression = minimized
+  const activeExpression: MascotExpression = minimized
     ? "sleeping"
     : tutorialOpen
     ? currentStep.expression
@@ -226,7 +226,7 @@ export function AntAssistant({
 
             <div className="mt-3 flex items-center gap-3">
               <div className="shrink-0">
-                <AntMascot
+                <RabbitMascot
                   expression={activeExpression}
                   size={76}
                   paused={!panelOpen || minimized}
@@ -317,7 +317,7 @@ export function AntAssistant({
         title="Career Assistant"
         className="group flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-[var(--paper-border-strong)] bg-[var(--paper-surface)] shadow-md transition hover:-translate-y-0.5 hover:border-[var(--accent-sage)] active:scale-[0.96]"
       >
-        <AntMascot
+        <RabbitMascot
           expression={panelOpen && !minimized ? activeExpression : "sleeping"}
           size={44}
           paused={!panelOpen || minimized}

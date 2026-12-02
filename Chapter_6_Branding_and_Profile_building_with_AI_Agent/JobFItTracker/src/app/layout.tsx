@@ -40,8 +40,12 @@ export const metadata: Metadata = {
   description:
     "Track job applications, manage recruiter follow-ups, organize interviews, and monitor your career progress in a calm, paper-inspired workspace.",
   icons: {
-    icon: "/favicon.svg",
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/icon", type: "image/png" },
+    ],
     shortcut: "/favicon.svg",
+    apple: "/icon",
   },
   alternates: {
     canonical: "/",

@@ -19,7 +19,6 @@ import {
   X,
   Sun,
   Moon,
-  BookOpen,
   Trash2,
   LogOut,
   LogIn,
@@ -30,6 +29,7 @@ import { useJobTracker } from "@/hooks/useJobTracker";
 import { daysUntilLocal } from "@/lib/utils/date";
 import { cn } from "@/lib/utils/cn";
 import { AuthModal, type AuthModalMode } from "@/components/auth/AuthModal";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 
 interface AppShellProps {
   activeSection: NavSection;
@@ -41,26 +41,46 @@ interface AppShellProps {
   children: React.ReactNode;
 }
 
-const NAV_ITEMS: Array<{
+interface NavItem {
   id: NavSection;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   tourId?: string;
+}
+
+const NAV_GROUPS: Array<{
+  title: string;
+  items: NavItem[];
 }> = [
-  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, tourId: "tour-dashboard" },
-  { id: "board", label: "Job Board", icon: Kanban, tourId: "tour-board" },
-  { id: "applications", label: "My Applications", icon: Briefcase },
-  { id: "followups", label: "Follow-ups", icon: Bell, tourId: "tour-followups" },
-  { id: "resumes", label: "Resume Library", icon: FileText, tourId: "tour-resumes" },
-  { id: "calendar", label: "Interview Calendar", icon: CalendarDays },
-  { id: "analytics", label: "Analytics", icon: BarChart3, tourId: "tour-analytics" },
-  { id: "settings", label: "Settings", icon: Settings, tourId: "tour-settings" },
+  {
+    title: "WORKSPACE",
+    items: [
+      { id: "dashboard", label: "Overview", icon: LayoutDashboard, tourId: "tour-dashboard" },
+      { id: "board", label: "Job Board", icon: Kanban, tourId: "tour-board" },
+      { id: "applications", label: "Applications", icon: Briefcase },
+      { id: "followups", label: "Follow-ups", icon: Bell, tourId: "tour-followups" },
+    ],
+  },
+  {
+    title: "CAREER TOOLS",
+    items: [
+      { id: "resumes", label: "Resume Library", icon: FileText, tourId: "tour-resumes" },
+      { id: "calendar", label: "Interview Calendar", icon: CalendarDays },
+      { id: "analytics", label: "Analytics", icon: BarChart3, tourId: "tour-analytics" },
+    ],
+  },
+  {
+    title: "PREFERENCES",
+    items: [
+      { id: "settings", label: "Settings", icon: Settings, tourId: "tour-settings" },
+    ],
+  },
 ];
 
 const PAGE_TITLES: Record<NavSection, string> = {
-  dashboard: "Dashboard",
-  applications: "My Applications",
-  board: "Kanban Job Board",
+  dashboard: "Overview",
+  applications: "Applications",
+  board: "Job Board",
   followups: "Follow-ups & Reminders",
   calendar: "Interview Calendar",
   analytics: "Analytics & Insights",
@@ -122,51 +142,24 @@ export function AppShell({
     updateSettings({ theme: settings.theme === "dark" ? "light" : "dark" });
   };
 
-  return (
-    <div className="flex min-h-screen w-full overflow-x-hidden">
-      {/* Desktop Sidebar */}
-      <aside
-        className={cn(
-          "hidden lg:flex flex-col shrink-0 border-r border-[var(--paper-border)] bg-[var(--paper-surface)]/90 backdrop-blur-sm transition-all duration-200",
-          collapsed ? "w-[74px]" : "w-[248px]"
-        )}
-      >
-        <div className="flex h-16 items-center justify-between border-b border-[var(--paper-border)] px-4">
-          <button
-            type="button"
-            onClick={() => onNavigate("dashboard")}
-            className="flex items-center gap-2.5 text-left"
-          >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-sage)] text-white shadow-sm">
-              <BookOpen className="h-4.5 w-4.5" />
+  const renderSidebarNav = (isCompact: boolean, onAfterNavigate?: () => void) => (
+    <nav
+      className="flex-1 space-y-5 overflow-y-auto px-2.5 py-4"
+      aria-label="Career Workspace navigation"
+    >
+      {NAV_GROUPS.map((group, groupIdx) => (
+        <div key={group.title} className="space-y-1">
+          {!isCompact ? (
+            <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-muted)]">
+              {group.title}
             </div>
-            {!collapsed && (
-              <div className="overflow-hidden">
-                <div className="text-sm font-bold tracking-tight text-[var(--ink-primary)]">
-                  JobFitTracker
-                </div>
-                <div className="text-[11px] font-medium text-[var(--accent-brown)] leading-none">
-                  career journal
-                </div>
-              </div>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => setCollapsed((c) => !c)}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="rounded-lg p-1.5 text-[var(--ink-muted)] hover:bg-[var(--paper-surface-muted)] hover:text-[var(--ink-primary)]"
-          >
-            {collapsed ? (
-              <PanelLeftOpen className="h-4 w-4" />
-            ) : (
-              <PanelLeftClose className="h-4 w-4" />
-            )}
-          </button>
-        </div>
+          ) : (
+            groupIdx > 0 && (
+              <div className="mx-2 my-2 border-t border-[var(--paper-border)]" />
+            )
+          )}
 
-        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Main navigation">
-          {NAV_ITEMS.map((item) => {
+          {group.items.map((item) => {
             const Icon = item.icon;
             const isActive = activeSection === item.id;
             const badgeCount =
@@ -181,28 +174,48 @@ export function AppShell({
                 key={item.id}
                 type="button"
                 data-tour={item.tourId}
-                onClick={() => onNavigate(item.id)}
-                title={collapsed ? item.label : undefined}
+                onClick={() => {
+                  onNavigate(item.id);
+                  onAfterNavigate?.();
+                }}
+                title={isCompact ? item.label : undefined}
+                aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "group flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
+                  "group relative flex w-full items-center rounded-xl py-2.5 text-[15px] lg:text-[16px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-sage)]",
+                  isCompact ? "justify-center px-2" : "justify-between px-3",
                   isActive
-                    ? "bg-[var(--accent-sage-soft)] text-[var(--accent-sage)] shadow-[inset_0_0_0_1px_rgba(92,122,103,0.2)]"
-                    : "text-[var(--ink-secondary)] hover:bg-[var(--paper-surface-muted)] hover:text-[var(--ink-primary)]"
+                    ? "bg-[var(--accent-sage-soft)] text-[var(--accent-sage)] font-semibold"
+                    : "text-[var(--ink-secondary)] hover:bg-[var(--paper-surface-muted)]/80 hover:text-[var(--ink-primary)]"
                 )}
               >
-                <span className="flex items-center gap-3 overflow-hidden">
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-[var(--accent-sage)]"
+                  />
+                )}
+
+                <span
+                  className={cn(
+                    "flex items-center overflow-hidden",
+                    isCompact ? "justify-center" : "gap-3"
+                  )}
+                >
                   <Icon
                     className={cn(
-                      "h-4 w-4 shrink-0 transition-transform group-hover:scale-105",
-                      isActive ? "text-[var(--accent-sage)]" : "text-[var(--ink-muted)]"
+                      "h-[18px] w-[18px] shrink-0 transition-colors",
+                      isActive
+                        ? "text-[var(--accent-sage)]"
+                        : "text-[var(--ink-muted)] group-hover:text-[var(--ink-primary)]"
                     )}
                   />
-                  {!collapsed && <span className="truncate">{item.label}</span>}
+                  {!isCompact && <span className="truncate">{item.label}</span>}
                 </span>
-                {!collapsed && badgeCount !== null && (
+
+                {!isCompact && badgeCount !== null && (
                   <span
                     className={cn(
-                      "font-mono-num rounded-full px-2 py-0.5 text-[11px]",
+                      "font-mono-num ml-2 shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold",
                       isActive
                         ? "bg-[var(--accent-sage)] text-white"
                         : "bg-[var(--paper-surface-muted)] text-[var(--ink-muted)]"
@@ -214,50 +227,196 @@ export function AppShell({
               </button>
             );
           })}
-        </nav>
+        </div>
+      ))}
+    </nav>
+  );
 
-        {!collapsed && (
-          <div className="border-t border-[var(--paper-border)] p-3.5">
-            <div className="rounded-xl border border-[var(--paper-border)] bg-[var(--paper-surface-muted)]/70 p-3 text-xs text-[var(--ink-secondary)]">
-              {isGuest ? (
-                <>
-                  <div className="font-medium text-[var(--ink-primary)]">
-                    Guest Mode (Local)
-                  </div>
-                  <p className="mt-1 leading-relaxed text-[11px] text-[var(--ink-muted)]">
-                    Saved only on this device. Clearing browser data may erase
-                    records.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthModalMode("signup");
-                      setAuthModalOpen(true);
-                    }}
-                    className="mt-2 w-full rounded-lg bg-[var(--accent-sage)] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:brightness-105"
-                  >
-                    Create Free Account
-                  </button>
-                </>
-              ) : (
-                <>
-                  <div className="font-medium text-[var(--ink-primary)]">
-                    Cloud Synced • RLS
-                  </div>
-                  <p className="mt-1 leading-relaxed text-[11px] text-[var(--ink-muted)]">
-                    Your applications are privately synced to Supabase PostgreSQL.
-                  </p>
-                </>
-              )}
+  const renderProfileFooter = (isCompact: boolean, onAfterAction?: () => void) => (
+    <div className="shrink-0 border-t border-[var(--paper-border)] bg-[var(--paper-surface)]/80 p-3">
+      {isCompact ? (
+        <div className="flex flex-col items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              onNavigate("settings");
+              onAfterAction?.();
+            }}
+            title={`${displayName} — Settings`}
+            aria-label={`${displayName} — Open settings`}
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--paper-border-strong)] bg-[var(--accent-sage-soft)] text-xs font-semibold text-[var(--accent-sage)] transition hover:brightness-95"
+          >
+            {initials}
+          </button>
+          {isGuest ? (
+            <button
+              type="button"
+              onClick={() => {
+                setAuthModalMode("signup");
+                setAuthModalOpen(true);
+                onAfterAction?.();
+              }}
+              title="Sign In / Create Account"
+              aria-label="Sign In or Create Account"
+              className="rounded-lg p-1.5 text-[var(--accent-sage)] hover:bg-[var(--accent-sage-soft)]"
+            >
+              <LogIn className="h-4 w-4" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                onAfterAction?.();
+                signOut();
+              }}
+              title="Sign Out"
+              aria-label="Sign Out"
+              className="rounded-lg p-1.5 text-[var(--ink-muted)] hover:bg-[var(--accent-terracotta-soft)] hover:text-[var(--accent-terracotta)]"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-2.5">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--paper-border-strong)] bg-[var(--accent-sage-soft)] text-xs font-semibold text-[var(--accent-sage)]">
+              {initials}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-xs font-semibold text-[var(--ink-primary)]">
+                {displayName}
+              </div>
+              <div className="truncate text-[11px] text-[var(--ink-muted)]">
+                {displaySubtitle}
+              </div>
             </div>
           </div>
+
+          <div className="flex items-center gap-1.5">
+            {isGuest ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthModalMode("signup");
+                  setAuthModalOpen(true);
+                  onAfterAction?.();
+                }}
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[var(--accent-sage)] px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:brightness-105"
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                <span>Sign In / Save</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  onAfterAction?.();
+                  signOut();
+                }}
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[var(--paper-border)] bg-[var(--paper-bg)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--ink-secondary)] transition hover:border-[var(--accent-terracotta)]/40 hover:bg-[var(--accent-terracotta-soft)] hover:text-[var(--accent-terracotta)]"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Sign Out</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                onNavigate("settings");
+                onAfterAction?.();
+              }}
+              aria-label="Open Settings"
+              title="Settings"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--paper-border)] bg-[var(--paper-bg)] text-[var(--ink-secondary)] transition hover:bg-[var(--paper-surface-muted)] hover:text-[var(--ink-primary)]"
+            >
+              <Settings className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="flex min-h-screen w-full overflow-x-clip">
+      {/* Desktop (collapsible 260px <-> 76px) & Tablet (compact 76px) Sidebar */}
+      <aside
+        className={cn(
+          "hidden md:flex md:sticky md:top-0 md:h-screen flex-col shrink-0 border-r border-[var(--paper-border)] bg-[var(--paper-surface)] transition-[width] duration-200 ease-out",
+          "md:w-[76px]",
+          collapsed ? "lg:w-[76px]" : "lg:w-[260px]"
         )}
+      >
+        <div
+          className={cn(
+            "flex h-16 shrink-0 items-center border-b border-[var(--paper-border)] px-3.5",
+            collapsed ? "lg:justify-center md:justify-center" : "md:justify-center lg:justify-between"
+          )}
+        >
+          <button
+            type="button"
+            onClick={() => onNavigate("dashboard")}
+            className="flex items-center text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-sage)] rounded-lg"
+            title="JobFitTracker Overview"
+          >
+            <span className="hidden lg:inline-flex">
+              <BrandLogo
+                size={32}
+                subtitle={collapsed ? undefined : "career journal"}
+                showWordmark={!collapsed}
+              />
+            </span>
+            <span className="inline-flex lg:hidden">
+              <BrandLogo size={32} showWordmark={false} />
+            </span>
+          </button>
+
+          {!collapsed && (
+            <button
+              type="button"
+              onClick={() => setCollapsed(true)}
+              aria-label="Collapse sidebar"
+              title="Collapse sidebar"
+              className="hidden lg:inline-flex rounded-lg p-1.5 text-[var(--ink-muted)] transition hover:bg-[var(--paper-surface-muted)] hover:text-[var(--ink-primary)]"
+            >
+              <PanelLeftClose className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+
+        {collapsed && (
+          <div className="hidden lg:flex justify-center border-b border-[var(--paper-border)] py-2">
+            <button
+              type="button"
+              onClick={() => setCollapsed(false)}
+              aria-label="Expand sidebar"
+              title="Expand sidebar"
+              className="rounded-lg p-1.5 text-[var(--ink-muted)] transition hover:bg-[var(--paper-surface-muted)] hover:text-[var(--ink-primary)]"
+            >
+              <PanelLeftOpen className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+
+        {/* Tablet compact rail (<lg) */}
+        <div className="flex flex-1 flex-col min-h-0 lg:hidden">
+          {renderSidebarNav(true)}
+          {renderProfileFooter(true)}
+        </div>
+
+        {/* Desktop collapsible sidebar (lg+) */}
+        <div className="hidden lg:flex lg:flex-1 lg:flex-col lg:min-h-0">
+          {renderSidebarNav(collapsed)}
+          {renderProfileFooter(collapsed)}
+        </div>
       </aside>
 
       {/* Mobile Drawer */}
       <AnimatePresence>
         {mobileOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="fixed inset-0 z-50 md:hidden">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -270,51 +429,21 @@ export function AppShell({
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
               transition={{ type: "spring", damping: 28, stiffness: 300 }}
-              className="fixed inset-y-0 left-0 z-10 flex w-64 flex-col border-r border-[var(--paper-border)] bg-[var(--paper-surface)]"
+              className="fixed inset-y-0 left-0 z-10 flex w-[260px] flex-col border-r border-[var(--paper-border)] bg-[var(--paper-surface)]"
             >
-              <div className="flex h-16 items-center justify-between border-b border-[var(--paper-border)] px-4">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent-sage)] text-white">
-                    <BookOpen className="h-4 w-4" />
-                  </div>
-                  <span className="text-sm font-bold text-[var(--ink-primary)]">
-                    JobFitTracker
-                  </span>
-                </div>
+              <div className="flex h-16 shrink-0 items-center justify-between border-b border-[var(--paper-border)] px-4">
+                <BrandLogo size={32} subtitle="career journal" />
                 <button
                   type="button"
                   onClick={() => setMobileOpen(false)}
                   aria-label="Close navigation"
-                  className="rounded-lg p-1.5 text-[var(--ink-muted)]"
+                  className="rounded-lg p-1.5 text-[var(--ink-muted)] hover:bg-[var(--paper-surface-muted)]"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-                {NAV_ITEMS.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = activeSection === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        onNavigate(item.id);
-                        setMobileOpen(false);
-                      }}
-                      className={cn(
-                        "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium",
-                        isActive
-                          ? "bg-[var(--accent-sage-soft)] text-[var(--accent-sage)]"
-                          : "text-[var(--ink-secondary)]"
-                      )}
-                    >
-                      <Icon className="h-4 w-4" />
-                      <span>{item.label}</span>
-                    </button>
-                  );
-                })}
-              </nav>
+              {renderSidebarNav(false, () => setMobileOpen(false))}
+              {renderProfileFooter(false, () => setMobileOpen(false))}
             </motion.aside>
           </div>
         )}
@@ -329,7 +458,7 @@ export function AppShell({
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open menu"
-              className="rounded-lg p-2 text-[var(--ink-secondary)] hover:bg-[var(--paper-surface-muted)] lg:hidden"
+              className="rounded-lg p-2 text-[var(--ink-secondary)] hover:bg-[var(--paper-surface-muted)] md:hidden"
             >
               <Menu className="h-5 w-5" />
             </button>

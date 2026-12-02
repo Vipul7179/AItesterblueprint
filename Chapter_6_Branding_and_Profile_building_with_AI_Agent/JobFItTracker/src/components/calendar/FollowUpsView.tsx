@@ -8,11 +8,17 @@ import {
   MessageSquare,
   List,
   CalendarDays,
+  CalendarPlus,
 } from "lucide-react";
 import { useJobTracker } from "@/hooks/useJobTracker";
 import { StatusBadge } from "@/components/ui/Badge";
 import { CalendarView } from "@/components/calendar/CalendarView";
-import { daysUntilLocal, formatDisplayDate } from "@/lib/utils/date";
+import {
+  daysUntilLocal,
+  formatDisplayDate,
+  formatLocalDateISO,
+  parseLocalDate,
+} from "@/lib/utils/date";
 import type { JobApplication } from "@/types";
 
 interface FollowUpsViewProps {
@@ -62,6 +68,23 @@ export function FollowUpsView({ onSelectJob }: FollowUpsViewProps) {
   const saveNote = async (job: JobApplication) => {
     await updateJob(job.id, { followUpNotes: noteDraft.trim() });
     setEditingNoteId(null);
+  };
+
+  const snoozeFollowUp = async (job: JobApplication, days: number) => {
+    const base = parseLocalDate(job.followUpDate) || new Date();
+    const today = new Date();
+    const anchor = base < today ? today : base;
+    const next = new Date(
+      anchor.getFullYear(),
+      anchor.getMonth(),
+      anchor.getDate() + days
+    );
+    const nextISO = formatLocalDateISO(next);
+    await updateJob(
+      job.id,
+      { followUpDate: nextISO, followUpCompleted: false },
+      `Rescheduled follow-up for ${job.companyName} to ${formatDisplayDate(nextISO)}`
+    );
   };
 
   const renderCard = (
@@ -146,12 +169,23 @@ export function FollowUpsView({ onSelectJob }: FollowUpsViewProps) {
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-3">
-          <div className="text-right">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <div className="text-right mr-1">
             <div className="font-mono-num text-xs font-semibold text-[var(--ink-primary)]">
               {formatDisplayDate(job.followUpDate)}
             </div>
           </div>
+          {!job.followUpCompleted && (
+            <button
+              type="button"
+              onClick={() => snoozeFollowUp(job, 3)}
+              title="Reschedule follow-up +3 days"
+              className="inline-flex items-center gap-1 rounded-xl border border-[var(--paper-border)] bg-[var(--paper-bg)] px-2.5 py-2 text-xs font-medium text-[var(--ink-secondary)] transition hover:bg-[var(--paper-surface-muted)] hover:text-[var(--ink-primary)]"
+            >
+              <CalendarPlus className="h-3.5 w-3.5 text-[var(--accent-brown)]" />
+              <span>+3d</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => toggleComplete(job)}
@@ -234,9 +268,23 @@ export function FollowUpsView({ onSelectJob }: FollowUpsViewProps) {
               </h2>
             </div>
             {upcoming.length === 0 ? (
-              <div className="rounded-2xl p-6 text-center text-xs text-[var(--ink-muted)] paper-sheet">
-                No upcoming follow-up dates scheduled. Add a follow-up date when
-                editing any job.
+              <div className="flex flex-col items-center justify-center rounded-2xl p-6 text-center paper-sheet">
+                <Clock className="h-5 w-5 text-[var(--accent-brown)]/80" />
+                <p className="mt-2 text-xs font-semibold text-[var(--ink-primary)]">
+                  No upcoming follow-up dates scheduled
+                </p>
+                <p className="mt-1 max-w-sm text-[11px] text-[var(--ink-muted)]">
+                  Set a follow-up date on any job application to keep recruiter
+                  outreach on track.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("calendar")}
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-[var(--paper-border-strong)] bg-[var(--paper-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--paper-surface-muted)]"
+                >
+                  <CalendarDays className="h-3.5 w-3.5 text-[var(--accent-sage)]" />
+                  <span>View Schedule Calendar</span>
+                </button>
               </div>
             ) : (
               <div className="space-y-2.5">
