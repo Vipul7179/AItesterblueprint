@@ -66,11 +66,27 @@ export function PwaInstallProvider({
     setPlatform(detectPlatform());
     setIsInstalled(checkIsStandalone());
 
-    // Register minimal pass-through Service Worker for PWA installability
+    const win = window as Window & {
+      __pwaDeferredPrompt?: BeforeInstallPromptEvent | null;
+    };
+    if (win.__pwaDeferredPrompt) {
+      setDeferredPrompt(win.__pwaDeferredPrompt);
+    }
+
+    // Register Service Worker once without duplicate registrations
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {
-        // Non-fatal if SW registration is blocked in private/dev contexts
-      });
+      navigator.serviceWorker
+        .getRegistration("/")
+        .then((existing) => {
+          if (existing) {
+            existing.update().catch(() => {});
+            return existing;
+          }
+          return navigator.serviceWorker.register("/sw.js", { scope: "/" });
+        })
+        .catch(() => {
+          // Non-fatal if SW registration is blocked
+        });
     }
 
     const media = window.matchMedia("(display-mode: standalone)");
@@ -81,11 +97,14 @@ export function PwaInstallProvider({
 
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
+      const promptEvent = e as BeforeInstallPromptEvent;
+      win.__pwaDeferredPrompt = promptEvent;
+      setDeferredPrompt(promptEvent);
     };
     window.addEventListener("beforeinstallprompt", onBeforeInstall);
 
     const onAppInstalled = () => {
+      win.__pwaDeferredPrompt = null;
       setIsInstalled(true);
       setDeferredPrompt(null);
       setModalOpen(false);
@@ -110,11 +129,22 @@ export function PwaInstallProvider({
       await deferredPrompt.prompt();
       const { outcome } = await deferredPrompt.userChoice;
       if (outcome === "accepted") {
+        (
+          window as Window & {
+            __pwaDeferredPrompt?: BeforeInstallPromptEvent | null;
+          }
+        ).__pwaDeferredPrompt = null;
         setIsInstalled(true);
         setDeferredPrompt(null);
         setModalOpen(false);
         toast.success("JobFitTracker installed.");
       } else {
+        (
+          window as Window & {
+            __pwaDeferredPrompt?: BeforeInstallPromptEvent | null;
+          }
+        ).__pwaDeferredPrompt = null;
+        setDeferredPrompt(null);
         toast.info("Installation dismissed. You can install anytime from Settings.");
       }
     } catch {

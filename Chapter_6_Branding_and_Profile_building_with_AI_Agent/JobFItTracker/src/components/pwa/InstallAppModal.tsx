@@ -144,10 +144,20 @@ export function InstallAppModal({
             <div className="text-xs font-semibold text-[var(--ink-primary)]">
               Install on Desktop (Chrome / Edge)
             </div>
-            <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
-              Click the <span className="font-semibold text-[var(--ink-primary)]">Install</span> icon in your browser&apos;s address bar, or open the browser menu and select{" "}
-              <span className="font-semibold text-[var(--ink-primary)]">Install JobFitTracker</span>.
-            </p>
+            <ol className="space-y-1.5 text-xs text-[var(--ink-secondary)] list-decimal list-inside">
+              <li>Open the browser menu (⋮ or ⋯).</li>
+              <li>
+                Select{" "}
+                <span className="font-semibold text-[var(--ink-primary)]">
+                  Install JobFitTracker
+                </span>{" "}
+                or{" "}
+                <span className="font-semibold text-[var(--ink-primary)]">
+                  Save and share → Install page as app
+                </span>
+                , depending on browser version.
+              </li>
+            </ol>
           </div>
         )}
 

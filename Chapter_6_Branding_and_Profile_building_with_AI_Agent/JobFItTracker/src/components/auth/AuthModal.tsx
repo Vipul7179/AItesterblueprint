@@ -19,6 +19,7 @@ import { Modal } from "@/components/ui/Modal";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { TurnstileWidget } from "./TurnstileWidget";
 
 export type AuthModalMode = "signin" | "signup" | "forgot";
 
@@ -49,6 +50,8 @@ export function AuthModal({
   const [oauthLoading, setOauthLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetNonce, setTurnstileResetNonce] = useState(0);
 
   useEffect(() => {
     if (!open || typeof window === "undefined") return;
@@ -78,6 +81,8 @@ export function AuthModal({
 
   const switchMode = (next: AuthModalMode) => {
     resetMessages();
+    setTurnstileToken(null);
+    setTurnstileResetNonce((n) => n + 1);
     onModeChange(next);
   };
 
@@ -98,43 +103,44 @@ export function AuthModal({
       return;
     }
 
+    const turnstileEnabled = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
+    if (turnstileEnabled && !turnstileToken) {
+      setErrorMsg("Please complete the security verification check.");
+      return;
+    }
+
     setLoading(true);
     try {
-      const supabase = createClient();
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+          turnstileToken,
+        }),
       });
 
-      if (error) {
-        if (error.message.toLowerCase().includes("email not confirmed")) {
-          setErrorMsg(
-            "Please verify your email address before signing in. Check your inbox for the confirmation link."
-          );
-        } else {
-          setErrorMsg(error.message);
-        }
+      const payload = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        destination?: string;
+      };
+
+      if (!response.ok) {
+        setTurnstileToken(null);
+        setTurnstileResetNonce((n) => n + 1);
+        setErrorMsg(payload.error || "Invalid email or password.");
         return;
       }
 
-      let destination = "/dashboard";
-      if (data.user) {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("onboarding_completed")
-          .eq("id", data.user.id)
-          .maybeSingle();
-
-        if (profile && profile.onboarding_completed === false) {
-          destination = "/onboarding";
-        }
-      }
-
+      const destination = payload.destination || "/dashboard";
       toast.success("Welcome back to JobFitTracker!");
       onClose();
       router.refresh();
       window.location.assign(destination);
     } catch (err) {
+      setTurnstileToken(null);
+      setTurnstileResetNonce((n) => n + 1);
       setErrorMsg(
         err instanceof Error ? err.message : "Unable to sign in right now."
       );
@@ -178,48 +184,53 @@ export function AuthModal({
       return;
     }
 
+    const turnstileEnabled = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
+    if (turnstileEnabled && !turnstileToken) {
+      setErrorMsg("Please complete the security verification check.");
+      return;
+    }
+
     setLoading(true);
     try {
-      const supabase = createClient();
-      const origin =
-        typeof window !== "undefined" ? window.location.origin : "";
-
-      const { data, error } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
-        options: {
-          data: {
-            full_name: fullName.trim(),
-          },
-          emailRedirectTo: `${origin}/auth/callback?next=/onboarding`,
-        },
+      const response = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+          fullName: fullName.trim(),
+          turnstileToken,
+        }),
       });
 
-      if (error) {
-        setErrorMsg(error.message);
+      const payload = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        hasSession?: boolean;
+      };
+
+      if (!response.ok) {
+        setTurnstileToken(null);
+        setTurnstileResetNonce((n) => n + 1);
+        setErrorMsg(payload.error || "Failed to create account.");
         return;
       }
 
-      // Supabase returns identities: [] when an email already exists with obfuscated response
-      if (data.user && data.user.identities && data.user.identities.length === 0) {
-        setErrorMsg(
-          "An account with this email already exists. Please sign in instead."
-        );
-        return;
-      }
-
-      if (data.session) {
+      if (payload.hasSession) {
         toast.success("Account created! Let's personalize your notebook.");
         onClose();
         router.refresh();
         window.location.assign("/onboarding");
       } else {
+        setTurnstileToken(null);
+        setTurnstileResetNonce((n) => n + 1);
         setInfoMsg(
           "Account created! We sent a verification link to your email. Please confirm your email to continue to onboarding."
         );
         toast.success("Verification email sent!");
       }
     } catch (err) {
+      setTurnstileToken(null);
+      setTurnstileResetNonce((n) => n + 1);
       setErrorMsg(
         err instanceof Error ? err.message : "Failed to create account."
       );
@@ -243,28 +254,45 @@ export function AuthModal({
       return;
     }
 
+    const turnstileEnabled = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
+    if (turnstileEnabled && !turnstileToken) {
+      setErrorMsg("Please complete the security verification check.");
+      return;
+    }
+
     setLoading(true);
     try {
-      const supabase = createClient();
-      const origin =
-        typeof window !== "undefined" ? window.location.origin : "";
-      const { error } = await supabase.auth.resetPasswordForEmail(
-        email.trim(),
-        {
-          redirectTo: `${origin}/auth/callback?next=/auth/reset-password`,
-        }
-      );
+      const response = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: email.trim(),
+          turnstileToken,
+        }),
+      });
 
-      if (error) {
-        setErrorMsg(error.message);
+      const payload = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        message?: string;
+      };
+
+      if (!response.ok) {
+        setTurnstileToken(null);
+        setTurnstileResetNonce((n) => n + 1);
+        setErrorMsg(payload.error || "Unable to send reset email.");
         return;
       }
 
+      setTurnstileToken(null);
+      setTurnstileResetNonce((n) => n + 1);
       setInfoMsg(
-        "Password reset link sent! Please check your email inbox and follow the instructions."
+        payload.message ||
+          "If an account exists for that email, a password reset link has been sent."
       );
       toast.success("Password reset email sent");
     } catch (err) {
+      setTurnstileToken(null);
+      setTurnstileResetNonce((n) => n + 1);
       setErrorMsg(
         err instanceof Error ? err.message : "Unable to send reset email."
       );
@@ -456,6 +484,11 @@ export function AuthModal({
               </div>
             </div>
 
+            <TurnstileWidget
+              onTokenChange={setTurnstileToken}
+              resetNonce={turnstileResetNonce}
+            />
+
             <button
               type="submit"
               disabled={busy}
@@ -590,6 +623,11 @@ export function AuthModal({
               </span>
             </label>
 
+            <TurnstileWidget
+              onTokenChange={setTurnstileToken}
+              resetNonce={turnstileResetNonce}
+            />
+
             <button
               type="submit"
               disabled={busy}
@@ -632,6 +670,11 @@ export function AuthModal({
                 />
               </div>
             </div>
+
+            <TurnstileWidget
+              onTokenChange={setTurnstileToken}
+              resetNonce={turnstileResetNonce}
+            />
 
             <button
               type="submit"

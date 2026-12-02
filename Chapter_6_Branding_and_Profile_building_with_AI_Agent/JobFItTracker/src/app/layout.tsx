@@ -102,6 +102,12 @@ export default function RootLayout({
       className={`${inter.variable} ${manrope.variable}`}
     >
       <body className="min-h-screen notebook-bg font-sans antialiased selection:bg-[#4f6d58]/20">
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              'window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__pwaDeferredPrompt=e;});',
+          }}
+        />
         <DevToolsDeterrence />
         <PwaInstallProvider>{children}</PwaInstallProvider>
         <Toaster
