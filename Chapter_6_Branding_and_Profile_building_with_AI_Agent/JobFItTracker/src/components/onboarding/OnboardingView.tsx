@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
-import { useRouter } from "next/navigation";
+import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowRight, AlertCircle, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -10,8 +9,8 @@ import { useJobTracker } from "@/hooks/useJobTracker";
 import type { WorkMode } from "@/types";
 
 export function OnboardingView() {
-  const router = useRouter();
   const { settings, updateSettings, loadDemoData } = useJobTracker();
+  const submittingRef = useRef(false);
 
   const [fullName, setFullName] = useState(settings.displayName || "");
   const [careerTitle, setCareerTitle] = useState(
@@ -35,10 +34,19 @@ export function OnboardingView() {
   const [withSampleData, setWithSampleData] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
+
+  useEffect(() => {
+    if (!fullName && settings.displayName) {
+      setFullName(settings.displayName);
+    }
+  }, [settings.displayName, fullName]);
+
+  const isBusy = saving || redirecting;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (saving) return;
+    if (submittingRef.current || isBusy) return;
     setErrorMsg(null);
 
     if (!fullName.trim()) {
@@ -50,6 +58,7 @@ export function OnboardingView() {
       return;
     }
 
+    submittingRef.current = true;
     setSaving(true);
     try {
       await updateSettings({
@@ -77,16 +86,17 @@ export function OnboardingView() {
         window.localStorage.removeItem("jobfittracker_tour_completed");
       }
 
+      setRedirecting(true);
       toast.success("Career journal configured. Welcome to JobFitTracker.");
-      router.push("/dashboard?tour=1");
-      router.refresh();
+      window.location.assign("/dashboard?tour=1");
     } catch (err) {
+      submittingRef.current = false;
+      setSaving(false);
+      setRedirecting(false);
       const msg =
         err instanceof Error ? err.message : "Failed to save onboarding profile.";
       setErrorMsg(msg);
       toast.error(msg);
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -97,7 +107,32 @@ export function OnboardingView() {
     "block text-xs font-medium tracking-wide text-[var(--ink-secondary)]";
 
   return (
-    <div className="flex min-h-screen items-center justify-center notebook-bg px-4 py-10 sm:px-6">
+    <div className="relative flex min-h-screen items-center justify-center notebook-bg px-4 py-10 sm:px-6">
+      {isBusy && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-50 flex items-center justify-center notebook-bg/95 px-4 backdrop-blur-sm"
+        >
+          <div className="w-full max-w-sm rounded-2xl p-7 text-center paper-sheet">
+            <div className="flex justify-center">
+              <BrandLogo size={38} subtitle="your career journal" />
+            </div>
+            <div className="mt-5 flex justify-center">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[var(--paper-border)] bg-[var(--accent-sage-soft)] text-[var(--accent-sage)]">
+                <Loader2 className="h-6 w-6 animate-spin" />
+              </div>
+            </div>
+            <p className="mt-4 text-sm font-semibold text-[var(--ink-primary)]">
+              Setting up your career workspace...
+            </p>
+            <p className="mt-1 text-xs text-[var(--ink-muted)]">
+              Saving your profile preferences
+            </p>
+          </div>
+        </div>
+      )}
+
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -264,12 +299,16 @@ export function OnboardingView() {
             <div className="flex items-center justify-end border-t border-[var(--paper-border)] pt-5">
               <button
                 type="submit"
-                disabled={saving}
-                className="inline-flex items-center gap-2 rounded-lg bg-[var(--accent-sage)] px-6 py-2.5 text-sm font-medium text-white shadow-sm transition hover:brightness-105 disabled:opacity-60"
+                disabled={isBusy}
+                className="inline-flex items-center gap-2 rounded-lg bg-[var(--accent-sage)] px-6 py-2.5 text-sm font-medium text-white shadow-sm transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                <span>{saving ? "Saving..." : "Continue to Dashboard"}</span>
-                {!saving && <ArrowRight className="h-4 w-4" />}
+                {isBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+                <span>
+                  {isBusy
+                    ? "Setting up your workspace..."
+                    : "Continue to Dashboard"}
+                </span>
+                {!isBusy && <ArrowRight className="h-4 w-4" />}
               </button>
             </div>
           </form>
