@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Manrope } from "next/font/google";
 import { Toaster } from "sonner";
+import { DevToolsDeterrence } from "@/components/security/DevToolsDeterrence";
 import "./globals.css";
 
 const inter = Inter({
@@ -87,6 +88,7 @@ export default function RootLayout({
       className={`${inter.variable} ${manrope.variable}`}
     >
       <body className="min-h-screen notebook-bg font-sans antialiased selection:bg-[#4f6d58]/20">
+        <DevToolsDeterrence />
         {children}
         <Toaster
           position="bottom-right"
