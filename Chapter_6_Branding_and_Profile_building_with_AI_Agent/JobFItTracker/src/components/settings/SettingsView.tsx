@@ -16,9 +16,12 @@ import {
   Github,
   Volume2,
   VolumeX,
+  Smartphone,
+  CheckCircle2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useJobTracker } from "@/hooks/useJobTracker";
+import { usePwaInstall } from "@/components/pwa/PwaInstallContext";
 import { supabaseStorage } from "@/lib/db/supabaseStorage";
 import { storage as indexedDbStorage } from "@/lib/db/indexedDb";
 import type { WorkMode } from "@/types";
@@ -39,6 +42,7 @@ export function SettingsView({ onRestartTour }: SettingsViewProps) {
     soundEnabled,
     setSoundEnabled,
   } = useJobTracker();
+  const { isInstalled, openInstallModal } = usePwaInstall();
 
   const [displayName, setDisplayName] = useState(settings.displayName);
   const [careerTitle, setCareerTitle] = useState(settings.careerTitle);
@@ -379,6 +383,39 @@ export function SettingsView({ onRestartTour }: SettingsViewProps) {
             )}
           </div>
         </div>
+      </div>
+
+      {/* App Installation */}
+      <div className="mt-4 rounded-2xl p-5 paper-sheet flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <Smartphone className="h-4 w-4 text-[var(--accent-sage)]" />
+            <h3 className="text-sm font-bold text-[var(--ink-primary)]">
+              App Installation
+            </h3>
+          </div>
+          <p className="mt-1 text-xs text-[var(--ink-muted)]">
+            {isInstalled
+              ? "JobFitTracker is installed and running in app mode."
+              : "Install JobFitTracker on desktop, Android, or iOS for quick home-screen access and a dedicated app window."}
+          </p>
+        </div>
+
+        {isInstalled ? (
+          <span className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--accent-sage)]/30 bg-[var(--accent-sage-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-sage)]">
+            <CheckCircle2 className="h-4 w-4" />
+            <span>Installed</span>
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={openInstallModal}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent-sage)] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:brightness-105"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>Install App</span>
+          </button>
+        )}
       </div>
       </div>
 

@@ -1,7 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Manrope } from "next/font/google";
 import { Toaster } from "sonner";
 import { DevToolsDeterrence } from "@/components/security/DevToolsDeterrence";
+import { PwaInstallProvider } from "@/components/pwa/PwaInstallContext";
+import { resolveSiteUrl } from "@/lib/seo/site";
 import "./globals.css";
 
 const inter = Inter({
@@ -18,60 +20,72 @@ const manrope = Manrope({
   display: "swap",
 });
 
-function resolveSiteUrl(): URL {
-  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (configured) {
-    return new URL(configured);
-  }
-  const vercelUrl = process.env.VERCEL_URL?.trim();
-  if (vercelUrl) {
-    return new URL(`https://${vercelUrl}`);
-  }
-  return new URL("http://localhost:3000");
-}
-
 const siteUrl = resolveSiteUrl();
+
+export const viewport: Viewport = {
+  themeColor: "#4f6d58",
+  width: "device-width",
+  initialScale: 1,
+};
 
 export const metadata: Metadata = {
   metadataBase: siteUrl,
   title: {
-    default: "JobFitTracker — Your Career Journal",
+    default: "JobFitTracker – Smart Job Application & Career Tracker",
     template: "%s | JobFitTracker",
   },
   description:
-    "Track job applications, manage recruiter follow-ups, organize interviews, and monitor your career progress in a calm, paper-inspired workspace.",
+    "Track job applications, organize interviews, manage recruiter follow-ups, and monitor your career progress with JobFitTracker — your personal job search workspace.",
+  keywords: [
+    "job application tracker",
+    "job search tracker",
+    "job application organizer",
+    "job interview tracker",
+    "job application kanban board",
+    "recruiter follow-up reminders",
+    "resume library",
+    "career analytics",
+  ],
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "JobFitTracker",
+  },
   icons: {
     icon: [
       { url: "/favicon.svg", type: "image/svg+xml" },
       { url: "/icon", type: "image/png" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
     ],
     shortcut: "/favicon.svg",
-    apple: "/icon",
+    apple: "/apple-icon",
   },
   alternates: {
     canonical: "/",
   },
   openGraph: {
-    title: "JobFitTracker — Your Career Journal",
+    title: "JobFitTracker – Smart Job Application & Career Tracker",
     description:
-      "Track applications, manage recruiter follow-ups, and organize your career journey in one calm workspace.",
+      "Track job applications, organize interviews, manage recruiter follow-ups, and monitor your career progress with JobFitTracker — your personal job search workspace.",
     url: "/",
     siteName: "JobFitTracker",
+    locale: "en_US",
     type: "website",
     images: [
       {
         url: "/opengraph-image",
         width: 1200,
         height: 630,
-        alt: "JobFitTracker — Your Career Journal",
+        alt: "JobFitTracker – Smart Job Application & Career Tracker",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "JobFitTracker — Your Career Journal",
+    title: "JobFitTracker – Smart Job Application & Career Tracker",
     description:
-      "Track applications, manage recruiter follow-ups, and organize your career journey in one calm workspace.",
+      "Track job applications, organize interviews, manage recruiter follow-ups, and monitor your career progress with JobFitTracker — your personal job search workspace.",
     images: ["/opengraph-image"],
   },
 };
@@ -89,7 +103,7 @@ export default function RootLayout({
     >
       <body className="min-h-screen notebook-bg font-sans antialiased selection:bg-[#4f6d58]/20">
         <DevToolsDeterrence />
-        {children}
+        <PwaInstallProvider>{children}</PwaInstallProvider>
         <Toaster
           position="bottom-right"
           toastOptions={{

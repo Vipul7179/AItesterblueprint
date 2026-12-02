@@ -23,6 +23,7 @@ import {
   LogOut,
   LogIn,
   User,
+  Download,
 } from "lucide-react";
 import type { NavSection } from "@/types";
 import { useJobTracker } from "@/hooks/useJobTracker";
@@ -30,6 +31,7 @@ import { daysUntilLocal } from "@/lib/utils/date";
 import { cn } from "@/lib/utils/cn";
 import { AuthModal, type AuthModalMode } from "@/components/auth/AuthModal";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { usePwaInstall } from "@/components/pwa/PwaInstallContext";
 
 interface AppShellProps {
   activeSection: NavSection;
@@ -107,6 +109,7 @@ export function AppShell({
     removeDemoData,
     signOut,
   } = useJobTracker();
+  const { isInstalled, openInstallModal } = usePwaInstall();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -443,6 +446,21 @@ export function AppShell({
                 </button>
               </div>
               {renderSidebarNav(false, () => setMobileOpen(false))}
+              {!isInstalled && (
+                <div className="px-3 pb-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      openInstallModal();
+                    }}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--paper-border-strong)] bg-[var(--paper-bg)] px-3 py-2.5 text-xs font-semibold text-[var(--ink-primary)] transition hover:bg-[var(--paper-surface-muted)]"
+                  >
+                    <Download className="h-3.5 w-3.5 text-[var(--accent-sage)]" />
+                    <span>Install App</span>
+                  </button>
+                </div>
+              )}
               {renderProfileFooter(false, () => setMobileOpen(false))}
             </motion.aside>
           </div>
@@ -514,6 +532,19 @@ export function AppShell({
               <Plus className="h-4 w-4" />
               <span className="hidden sm:inline">Add Job</span>
             </button>
+
+            {/* Install App (Desktop Header) */}
+            {!isInstalled && (
+              <button
+                type="button"
+                onClick={openInstallModal}
+                title="Install JobFitTracker App"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-[var(--paper-border-strong)] bg-[var(--paper-surface)] px-3 py-2 text-xs font-semibold text-[var(--ink-primary)] transition hover:bg-[var(--paper-surface-muted)]"
+              >
+                <Download className="h-3.5 w-3.5 text-[var(--accent-sage)]" />
+                <span>Install App</span>
+              </button>
+            )}
 
             {/* Notifications */}
             <div className="relative">

@@ -1,9 +1,50 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { BookOpen, ArrowLeft } from "lucide-react";
+import { getSiteUrlString } from "@/lib/seo/site";
+
+export const metadata: Metadata = {
+  title: "Terms of Service",
+  description:
+    "Review the JobFitTracker Terms of Service covering account responsibility, data ownership, and responsible personal job search tracking.",
+  alternates: {
+    canonical: "/terms",
+  },
+  openGraph: {
+    title: "Terms of Service | JobFitTracker",
+    description:
+      "Review the JobFitTracker Terms of Service covering account responsibility, data ownership, and responsible personal job search tracking.",
+    url: "/terms",
+  },
+};
 
 export default function TermsPage() {
+  const siteUrl = getSiteUrlString();
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "Home",
+        item: `${siteUrl}/`,
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Terms of Service",
+        item: `${siteUrl}/terms`,
+      },
+    ],
+  };
+
   return (
     <div className="min-h-screen notebook-bg px-4 py-12 sm:px-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
       <div className="mx-auto max-w-3xl rounded-3xl p-6 sm:p-10 paper-sheet space-y-6">
         <Link
           href="/"

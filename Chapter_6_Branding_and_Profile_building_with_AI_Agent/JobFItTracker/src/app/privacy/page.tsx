@@ -1,9 +1,50 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { BookOpen, ArrowLeft } from "lucide-react";
+import { getSiteUrlString } from "@/lib/seo/site";
+
+export const metadata: Metadata = {
+  title: "Privacy Policy",
+  description:
+    "Learn how JobFitTracker protects your career profile, job application records, and private resume files using PostgreSQL Row Level Security.",
+  alternates: {
+    canonical: "/privacy",
+  },
+  openGraph: {
+    title: "Privacy Policy | JobFitTracker",
+    description:
+      "Learn how JobFitTracker protects your career profile, job application records, and private resume files using PostgreSQL Row Level Security.",
+    url: "/privacy",
+  },
+};
 
 export default function PrivacyPage() {
+  const siteUrl = getSiteUrlString();
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "Home",
+        item: `${siteUrl}/`,
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Privacy Policy",
+        item: `${siteUrl}/privacy`,
+      },
+    ],
+  };
+
   return (
     <div className="min-h-screen notebook-bg px-4 py-12 sm:px-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
       <div className="mx-auto max-w-3xl rounded-3xl p-6 sm:p-10 paper-sheet space-y-6">
         <Link
           href="/"
