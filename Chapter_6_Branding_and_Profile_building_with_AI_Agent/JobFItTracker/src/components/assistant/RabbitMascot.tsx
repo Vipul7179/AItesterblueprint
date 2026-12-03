@@ -1,7 +1,31 @@
 "use client";
 
-import React from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { motion, useReducedMotion } from "framer-motion";
+import type { AvatarAnimationName } from "@/components/3d_avatars/avatarEvents";
+
+const CozyExplorerAvatar = dynamic(
+  () => import("@/components/3d_avatars/CozyExplorerAvatar"),
+  { ssr: false }
+);
+
+function detectWebGLSupport(): boolean {
+  if (typeof window === "undefined" || typeof document === "undefined") {
+    return false;
+  }
+  try {
+    const canvas = document.createElement("canvas");
+    return Boolean(
+      window.WebGLRenderingContext &&
+        (canvas.getContext("webgl2") ||
+          canvas.getContext("webgl") ||
+          canvas.getContext("experimental-webgl"))
+    );
+  } catch {
+    return false;
+  }
+}
 
 export type MascotExpression =
   | "idle"
@@ -20,15 +44,166 @@ export type MascotExpression =
  * Structured with expression + prop inputs so a Rive StateMachine (.riv)
  * can be swapped in later without changing any consumer props.
  */
+function mapExpressionToAnimation(
+  expression: MascotExpression
+): AvatarAnimationName {
+  switch (expression) {
+    case "greeting":
+      return "Wave";
+    case "walking":
+      return "Walk";
+    case "success":
+    case "happy":
+      return "Jump";
+    case "encouragement":
+    case "explaining":
+    case "thinking":
+    case "pointing":
+    case "sleeping":
+    case "idle":
+    default:
+      return "Idle";
+  }
+}
+
 export interface RabbitMascotProps {
   expression?: MascotExpression;
+  animation?: AvatarAnimationName;
   size?: number;
+  cameraPosition?: [number, number, number];
   paused?: boolean;
+  interactive?: boolean;
   withShield?: boolean;
   className?: string;
+  onAnimationComplete?: (completed: AvatarAnimationName) => void;
+  onInteract?: () => void;
 }
 
 export function RabbitMascot({
+  expression = "idle",
+  animation,
+  size = 96,
+  cameraPosition,
+  paused = false,
+  interactive = false,
+  withShield = false,
+  className = "",
+  onAnimationComplete,
+  onInteract,
+}: RabbitMascotProps) {
+  const prefersReduced = useReducedMotion();
+  const animateAllowed = !paused && !prefersReduced;
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [inView, setInView] = useState(false);
+  const [webglReady, setWebglReady] = useState<boolean | null>(null);
+  const [webglFailed, setWebglFailed] = useState(false);
+  const [settledToIdle, setSettledToIdle] = useState(false);
+
+  const targetAnimation = animation ?? mapExpressionToAnimation(expression);
+
+  useEffect(() => {
+    setSettledToIdle(false);
+  }, [animation, expression]);
+
+  useEffect(() => {
+    setWebglReady(detectWebGLSupport());
+  }, []);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || inView) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setInView(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "150px" }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [inView]);
+
+  const handleFallback = useCallback(() => {
+    setWebglFailed(true);
+  }, []);
+
+  const handleComplete = useCallback(
+    (completed: AvatarAnimationName) => {
+      if (!animation && (completed === "Wave" || completed === "Jump")) {
+        setSettledToIdle(true);
+      }
+      onAnimationComplete?.(completed);
+    },
+    [animation, onAnimationComplete]
+  );
+
+  const activeAnimation: AvatarAnimationName =
+    settledToIdle && !animation ? "Idle" : targetAnimation;
+
+  const show3D = Boolean(inView && webglReady && !webglFailed);
+
+  return (
+    <div
+      ref={containerRef}
+      style={{ width: size, height: size }}
+      className={`${
+        interactive ? "pointer-events-auto" : "pointer-events-none"
+      } relative inline-flex shrink-0 items-center justify-center ${className}`}
+      aria-hidden={interactive ? undefined : true}
+    >
+      {show3D ? (
+        <>
+          <CozyExplorerAvatar
+            animation={activeAnimation}
+            size={size}
+            cameraPosition={cameraPosition}
+            paused={!animateAllowed}
+            interactive={interactive}
+            onAnimationComplete={handleComplete}
+            onInteract={onInteract}
+            onFallback={handleFallback}
+          />
+          {withShield && (
+            <span
+              className="pointer-events-none absolute bottom-1 right-1 inline-flex h-6 w-6 items-center justify-center rounded-full border border-white/80 bg-[#4F6D58] text-white shadow-sm"
+              aria-hidden="true"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                className="h-3.5 w-3.5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+            </span>
+          )}
+        </>
+      ) : (
+        <RabbitMascotFallbackSvg
+          expression={expression}
+          size={size}
+          paused={paused}
+          withShield={withShield}
+        />
+      )}
+    </div>
+  );
+}
+
+function RabbitMascotFallbackSvg({
   expression = "idle",
   size = 96,
   paused = false,

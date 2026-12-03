@@ -359,7 +359,7 @@ export function LandingPage({
                     Sample Data
                   </span>
                   <div className="hidden sm:flex items-center">
-                    <RabbitMascot expression="greeting" size={48} />
+                    <RabbitMascot expression="greeting" size={52} interactive />
                   </div>
                 </div>
               </div>

@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, AlertCircle, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { RabbitMascot } from "@/components/assistant/RabbitMascot";
 import { useJobTracker } from "@/hooks/useJobTracker";
 import type { WorkMode } from "@/types";
 
@@ -145,7 +146,10 @@ export function OnboardingView() {
         <div className="p-6 pl-8 sm:p-10 sm:pl-12">
           {/* Header */}
           <div className="border-b border-[var(--paper-border)] pb-6">
-            <BrandLogo size={36} subtitle="career journal setup" />
+            <div className="flex items-center justify-between gap-4">
+              <BrandLogo size={36} subtitle="career journal setup" />
+              <RabbitMascot expression="greeting" size={64} interactive />
+            </div>
 
             <h1 className="mt-4 text-2xl font-semibold tracking-tight text-[var(--ink-primary)] sm:text-[30px] leading-tight">
               Personalize your workspace

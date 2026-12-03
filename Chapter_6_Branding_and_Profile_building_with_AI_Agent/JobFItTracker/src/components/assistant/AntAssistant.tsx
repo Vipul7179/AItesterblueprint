@@ -1,9 +1,13 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronLeft, ChevronRight, Minus, X, Check } from "lucide-react";
+import { ChevronLeft, ChevronRight, Minus, Sparkles, X, Check } from "lucide-react";
 import { RabbitMascot, type MascotExpression } from "./RabbitMascot";
+import {
+  subscribeAvatarEvents,
+  type AvatarAnimationName,
+} from "@/components/3d_avatars/avatarEvents";
 import type { NavSection } from "@/types";
 
 interface TutorialStep {
@@ -140,6 +144,55 @@ export function AntAssistant({
   const [panelOpen, setPanelOpen] = useState(false);
   const [minimized, setMinimized] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
+  const [liveAnimation, setLiveAnimation] =
+    useState<AvatarAnimationName>("Wave");
+  const [eventTip, setEventTip] = useState<{
+    title?: string;
+    message: string;
+  } | null>(null);
+  const animTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tipTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const prevSectionRef = useRef<NavSection>(activeSection);
+
+  const scheduleReturnToIdle = useCallback((delayMs: number) => {
+    if (animTimerRef.current) clearTimeout(animTimerRef.current);
+    animTimerRef.current = setTimeout(() => {
+      setLiveAnimation("Idle");
+    }, delayMs);
+  }, []);
+
+  useEffect(() => {
+    const unsubscribe = subscribeAvatarEvents((detail) => {
+      setLiveAnimation(detail.animation);
+      if (detail.animation === "Walk" || detail.animation === "Run") {
+        scheduleReturnToIdle(detail.durationMs ?? 1250);
+      }
+      if (detail.tipMessage) {
+        setEventTip({ title: detail.tipTitle, message: detail.tipMessage });
+        if (tipTimerRef.current) clearTimeout(tipTimerRef.current);
+        tipTimerRef.current = setTimeout(() => setEventTip(null), 4500);
+      }
+    });
+    return () => {
+      unsubscribe();
+      if (animTimerRef.current) clearTimeout(animTimerRef.current);
+      if (tipTimerRef.current) clearTimeout(tipTimerRef.current);
+    };
+  }, [scheduleReturnToIdle]);
+
+  useEffect(() => {
+    if (prevSectionRef.current !== activeSection) {
+      prevSectionRef.current = activeSection;
+      setLiveAnimation("Walk");
+      scheduleReturnToIdle(950);
+    }
+  }, [activeSection, scheduleReturnToIdle]);
+
+  const handleAvatarComplete = useCallback((completed: AvatarAnimationName) => {
+    if (completed === "Wave" || completed === "Jump") {
+      setLiveAnimation("Idle");
+    }
+  }, []);
 
   useEffect(() => {
     if (tutorialOpen) {
@@ -193,7 +246,9 @@ export function AntAssistant({
             <div className="flex items-center justify-between border-b border-[var(--paper-border)] pb-2.5">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-[var(--ink-primary)]">
-                  {tutorialOpen ? currentStep.title : contextualTip.title}
+                  {tutorialOpen
+                    ? currentStep.title
+                    : eventTip?.title ?? contextualTip.title}
                 </span>
                 {tutorialOpen && (
                   <span className="font-mono-num rounded bg-[var(--accent-sage-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent-sage)]">
@@ -228,13 +283,18 @@ export function AntAssistant({
               <div className="shrink-0">
                 <RabbitMascot
                   expression={activeExpression}
+                  animation={liveAnimation}
                   size={76}
+                  interactive
                   paused={!panelOpen || minimized}
+                  onAnimationComplete={handleAvatarComplete}
                 />
               </div>
 
               <div className="relative flex-1 rounded-xl border border-[var(--paper-border)] bg-[var(--paper-bg)] p-3 text-xs leading-relaxed text-[var(--ink-primary)]">
-                {tutorialOpen ? currentStep.message : contextualTip.message}
+                {tutorialOpen
+                  ? currentStep.message
+                  : eventTip?.message ?? contextualTip.message}
               </div>
             </div>
 
@@ -262,7 +322,10 @@ export function AntAssistant({
                   {isLastStep ? (
                     <button
                       type="button"
-                      onClick={onFinishTutorial}
+                      onClick={() => {
+                        setLiveAnimation("Jump");
+                        onFinishTutorial();
+                      }}
                       className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent-sage)] px-3 py-1.5 text-xs font-semibold text-white hover:brightness-105 active:scale-[0.98]"
                     >
                       <Check className="h-3.5 w-3.5" />
@@ -317,11 +380,17 @@ export function AntAssistant({
         title="Career Assistant"
         className="group flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-[var(--paper-border-strong)] bg-[var(--paper-surface)] shadow-md transition hover:-translate-y-0.5 hover:border-[var(--accent-sage)] active:scale-[0.96]"
       >
-        <RabbitMascot
-          expression={panelOpen && !minimized ? activeExpression : "sleeping"}
-          size={44}
-          paused={!panelOpen || minimized}
-        />
+        <span className="sr-only">Career Assistant</span>
+        {panelOpen && !minimized ? (
+          <Sparkles className="h-5 w-5 text-[var(--accent-sage)]" />
+        ) : (
+          <RabbitMascot
+            expression={panelOpen && !minimized ? activeExpression : "idle"}
+            animation={liveAnimation}
+            size={44}
+            onAnimationComplete={handleAvatarComplete}
+          />
+        )}
       </button>
     </div>
   );

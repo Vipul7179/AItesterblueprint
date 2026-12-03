@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
 import {
   RabbitMascot,
   type MascotExpression,
 } from "@/components/assistant/RabbitMascot";
+import type { AvatarAnimationName } from "@/components/3d_avatars/avatarEvents";
 
 type GuideSectionId =
   | "hero"
@@ -88,7 +89,20 @@ export function RabbitScrollGuide() {
   const [dismissed, setDismissed] = useState(false);
   const [activeId, setActiveId] = useState<GuideSectionId>("hero");
   const [scrollDrift, setScrollDrift] = useState(0);
+  const [avatarAnimation, setAvatarAnimation] =
+    useState<AvatarAnimationName>("Wave");
   const lastActiveRef = useRef<GuideSectionId>("hero");
+  const scrollStopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const celebratedCtaRef = useRef(false);
+
+  const handleAnimationComplete = useCallback(
+    (completed: AvatarAnimationName) => {
+      if (completed === "Wave" || completed === "Jump") {
+        setAvatarAnimation("Idle");
+      }
+    },
+    []
+  );
 
   // Observe landing sections cleanly without re-triggering on tiny scroll jitter
   useEffect(() => {
@@ -119,6 +133,14 @@ export function RabbitScrollGuide() {
         if (bestId && bestId !== lastActiveRef.current) {
           lastActiveRef.current = bestId;
           setActiveId(bestId);
+          if (bestId === "cta" && !celebratedCtaRef.current) {
+            celebratedCtaRef.current = true;
+            setAvatarAnimation("Jump");
+          } else {
+            setAvatarAnimation((curr) =>
+              curr === "Wave" || curr === "Jump" ? curr : "Walk"
+            );
+          }
         }
       },
       {
@@ -131,11 +153,21 @@ export function RabbitScrollGuide() {
     return () => observer.disconnect();
   }, [dismissed]);
 
-  // Subtle smooth scroll-linked drift (disabled under prefers-reduced-motion)
+  // Subtle smooth scroll-linked drift + Walk while scrolling, returning to Idle when stopped
   useEffect(() => {
     if (dismissed || prefersReduced || typeof window === "undefined") return;
     let rafId = 0;
     const onScroll = () => {
+      setAvatarAnimation((curr) =>
+        curr === "Jump" || curr === "Wave" ? curr : "Walk"
+      );
+      if (scrollStopTimerRef.current) {
+        clearTimeout(scrollStopTimerRef.current);
+      }
+      scrollStopTimerRef.current = setTimeout(() => {
+        setAvatarAnimation((curr) => (curr === "Walk" ? "Idle" : curr));
+      }, 650);
+
       if (rafId) return;
       rafId = window.requestAnimationFrame(() => {
         rafId = 0;
@@ -148,6 +180,7 @@ export function RabbitScrollGuide() {
     return () => {
       window.removeEventListener("scroll", onScroll);
       if (rafId) window.cancelAnimationFrame(rafId);
+      if (scrollStopTimerRef.current) clearTimeout(scrollStopTimerRef.current);
     };
   }, [dismissed, prefersReduced]);
 
@@ -204,17 +237,23 @@ export function RabbitScrollGuide() {
         <div className="sm:hidden">
           <RabbitMascot
             expression={current.expression}
+            animation={avatarAnimation}
             withShield={current.withShield}
-            size={50}
+            size={54}
+            interactive
             paused={Boolean(prefersReduced)}
+            onAnimationComplete={handleAnimationComplete}
           />
         </div>
         <div className="hidden sm:block">
           <RabbitMascot
             expression={current.expression}
+            animation={avatarAnimation}
             withShield={current.withShield}
-            size={68}
+            size={72}
+            interactive
             paused={Boolean(prefersReduced)}
+            onAnimationComplete={handleAnimationComplete}
           />
         </div>
       </div>

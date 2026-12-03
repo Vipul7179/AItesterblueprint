@@ -10,6 +10,7 @@ import React, {
 } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { triggerAvatarAnimation } from "@/components/3d_avatars/avatarEvents";
 import type { AuthChangeEvent } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -332,6 +333,10 @@ export function JobTrackerProvider({
         created.id
       );
       toast.success(`Saved ${created.companyName} to your workspace`);
+      triggerAvatarAnimation("Jump", {
+        tipTitle: "Application Saved!",
+        tipMessage: `Great job logging ${created.companyName} — ${created.jobTitle}.`,
+      });
       return created;
     },
     [recordActivity]
@@ -450,6 +455,15 @@ export function JobTrackerProvider({
           id
         );
         toast.success(`${merged.companyName} → ${newStatus}`);
+        if (newStatus === "Offer" || newStatus === "Interview") {
+          triggerAvatarAnimation("Jump", {
+            tipTitle:
+              newStatus === "Offer" ? "Offer Milestone!" : "Interview Unlocked!",
+            tipMessage: `${merged.companyName} moved to ${newStatus}. Keep up the momentum!`,
+          });
+        } else {
+          triggerAvatarAnimation("Run", { durationMs: 1100 });
+        }
       } catch (err) {
         if (latestStatusMutationRef.current.get(id) === seq) {
           setJobs((prev) => prev.map((j) => (j.id === id ? existing : j)));
